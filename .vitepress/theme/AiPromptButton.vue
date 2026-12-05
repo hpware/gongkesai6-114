@@ -7,9 +7,9 @@
  */
 import { nextTick, ref } from 'vue'
 import { useData } from 'vitepress'
-import { buildAiPrompt, buildPageUrl } from './aiPrompt'
+import { buildAiPrompt, buildPageUrl, listChapters } from './aiPrompt'
 
-const { site } = useData()
+const { site, theme } = useData()
 
 const state = ref<'idle' | 'copied' | 'manual'>('idle')
 const prompt = ref('')
@@ -22,7 +22,12 @@ async function copyPrompt() {
   const current = ++attempt
   state.value = 'idle'
   // 點擊當下才讀網址，掛在任何主機或子路徑都正確
-  const text = buildAiPrompt(site.value.title, buildPageUrl(window.location))
+  const home = buildPageUrl(window.location)
+  const text = buildAiPrompt(
+    site.value.title,
+    home,
+    listChapters(theme.value.sidebar, home)
+  )
   prompt.value = text
 
   let copied = false
