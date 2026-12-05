@@ -55,6 +55,7 @@ export default defineConfig({
         text: '用戶端與虛擬機',
         items: [
           { text: 'VirtualBox 建置虛擬機', link: '/guide/virtualbox' },
+          { text: '準備離線 RPM 套件', link: '/guide/linux-rpm' },
           { text: 'Linux-01（Fedora）', link: '/guide/linux' },
           { text: 'WK-01（Windows 11）', link: '/guide/wk' },
           { text: 'Notebook-01 與 OpenOffice', link: '/guide/notebook' }

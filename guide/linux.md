@@ -179,18 +179,16 @@ getent passwd Lab01                                     # shell 應為 /bin/bash
 
 ### 安裝 Apache 與 mod_ssl
 
-離線環境沒有對外網路，`dnf install` 無法連線至映像站會直接失敗，須先備妥含所有相依套件的 RPM 檔，並加上 `--disablerepo='*'` 安裝：
+考場沒有對外網路時，`dnf install` 連不到映像站會直接失敗。請先照 [準備離線 RPM 套件](/guide/linux-rpm) 在自己的筆電上備妥含相依套件的本地套件庫，再回到本節安裝。
+
+::: tip 套件從哪裡來
+`httpd`（含 `httpd-core`、`httpd-tools`）、`mod_ssl`、`mod_http2`、`fedora-logos-httpd`、`apr-util`、`mailcap` 等都已列在離線套件清單中，不需要在這裡另外下載。
+:::
 
 ```bash
-# 需要的套件（Fedora 43）：httpd、mod_ssl、mod_http2、fedora-logos-httpd、apr、apr-util 等
-sudo dnf install -y --disablerepo='*' /tmp/rpms/*.rpm
-```
-
-```bash
-# 無 Internet 時請改用本地 RPM，而且**相依套件要一起放進 /tmp/rpms**
-# 需要的至少：httpd、httpd-tools（提供 htpasswd）、httpd-core、mod_ssl、mod_http2、
-#              apr、apr-util、apr-util-lua（視版本）、fedora-logos-httpd、mailcap
-sudo dnf install -y --disablerepo='*' /tmp/rpms/*.rpm
+# 共用資料夾掛在 /mnt/rpms（見「準備離線 RPM 套件」第 5 節）
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
+  httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools
 
 sudo systemctl enable httpd     # 只設開機啟動，先不要 start（憑證還沒好）
 sudo firewall-cmd --permanent --add-service=https
@@ -372,7 +370,7 @@ curl https://www.ksvs.edu/ -o /dev/null -w "%{http_code}\n"    # 200 且無憑�
 
 ### 離線安裝 `mod_ssl` 實測紀錄
 
-實作環境透過預先下載 RPM 並離線安裝 `mod_ssl`：
+實作環境當時是把預先下載的 RPM 檔複製到 `/tmp` 後離線安裝（建議改用 [準備離線 RPM 套件](/guide/linux-rpm) 的做法）：
 
 ```bash
 # 在 Linux 上（RPM 已放到 /tmp）
@@ -394,13 +392,13 @@ sudo systemctl restart httpd
 題目要求 Notebook-01 以 5555 埠遠端桌面操控 Linux-01（加密方式不拘）。
 
 ::: warning 本節尚未實機驗證
-實作環境缺少離線 `xrdp` 與其相依 RPM，5555 埠遠端桌面目前尚未完成實測。Fedora 43 Workstation 預設僅有 Wayland（無 X11），直接安裝 `xrdp` 連線會黑畫面，請依需求擇一採用下方兩種方式。
+5555 埠遠端桌面目前尚未完成實機連線測試（套件僅在容器中測過下載與安裝，未實際從 Notebook-01 連入）。Fedora 43 Workstation 預設僅有 Wayland（無 X11），直接安裝 `xrdp` 連線會黑畫面，請依需求擇一採用下方兩種方式。
 :::
 
 **方式 A：GNOME 內建 RDP（不需安裝 X11）**
 
 ```bash
-sudo dnf install -y --disablerepo='*' /tmp/rpms/gnome-remote-desktop-*.rpm
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms gnome-remote-desktop
 sudo grdctl --system rdp enable
 sudo grdctl --system rdp set-port 5555
 sudo grdctl --system rdp set-credentials labadmin 'Skills@2025'
@@ -428,17 +426,24 @@ sudo firewall-cmd --permanent --add-port=5555/tcp && sudo firewall-cmd --reload
 **方式 B：安裝 X11 桌面搭配 xrdp**
 
 ```bash
-sudo dnf install -y --disablerepo='*' /tmp/rpms/xrdp-*.rpm /tmp/rpms/xorgxrdp-*.rpm /tmp/rpms/xrdp-selinux-*.rpm
-sudo dnf install -y --disablerepo='*' /tmp/rpms/xfce4-*.rpm   # 需要 X11 視窗管理員（相依要一併放入 /tmp/rpms）
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
+  xrdp xorgxrdp xrdp-selinux
+# 需要 X11 桌面時，用套件名稱逐一安裝（不要用 @xfce-desktop 群組，原因見下方說明）
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
+  xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal
 sudo systemctl enable --now xrdp
 sudo sed -i 's/^port=3389/port=5555/' /etc/xrdp/xrdp.ini
 sudo systemctl restart xrdp
 ```
 
+::: warning 離線環境不要用 `@xfce-desktop` 群組安裝
+`createrepo_c` **預設不產生群組（comps）中介資料**，所以 `dnf install --repofrompath=... @xfce-desktop` 會回 `No match for argument: xfce-desktop`。請改用套件名稱逐一安裝（僅在容器中測過）。下載指令見 [準備離線 RPM 套件](/guide/linux-rpm#_3-4-x11-桌面-xrdp-方式-b-才需要)。
+:::
+
 傳統 xrdp 設定與防火牆放行（方式 B 參考）：
 
 ```bash
-sudo dnf install -y --disablerepo='*' /tmp/rpms/xrdp-*.rpm /tmp/rpms/xorgxrdp-*.rpm
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms xrdp xorgxrdp
 sudo systemctl enable --now xrdp
 
 # 改監聽埠 5555
@@ -464,7 +469,7 @@ sudo semanage port -a -t xrdp_port_t -p tcp 5555
 Linux-01 是 `time.ksvs.edu` 的時間伺服器，負責提供內網與 WAN 網段校時：
 
 ```bash
-sudo dnf install -y --disablerepo='*' /tmp/rpms/chrony-*.rpm
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms chrony
 
 # 上游：考場若無網際網路，改成可達的 NTP 或下面改用 local stratum
 sudo sed -i 's/^pool .*/pool time.windows.com iburst/' /etc/chrony.conf
