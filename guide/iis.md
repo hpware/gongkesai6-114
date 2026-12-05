@@ -24,10 +24,10 @@ New-Item -ItemType Directory -Path C:\web\www -Force
 依圖 3 範例包含四行資訊，並填入自己的學校、科別、崗位號碼與姓名：
 
 ```text
-學校名稱：0101
-科別名稱：01X
+學校名稱：XXXX
+科別名稱：XXX
 崗位號碼：01
-選手姓名：01X
+選手姓名：XXX
 ```
 
 建立 `C:\web\www\index.html`：

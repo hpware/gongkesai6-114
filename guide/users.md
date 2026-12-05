@@ -131,6 +131,7 @@ Add-ADGroupMember TeacherGroup -Members Teacher20
 # 選擇二：刪掉重建
 Remove-ADUser Teacher20 -Confirm:$false
 New-ADUser -Name Teacher20 -SamAccountName Teacher20 -UserPrincipalName Teacher20@ksvs.edu `
+  -Path "OU=Teachers,OU=KSVS,DC=ksvs,DC=edu" `
   -AccountPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force) `
   -Enabled $true -ChangePasswordAtLogon $false
 Add-ADGroupMember TeacherGroup -Members Teacher20

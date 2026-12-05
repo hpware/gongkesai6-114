@@ -138,11 +138,7 @@ Get-WebBinding -Name "www"
 
 **原因**：HTML 檔不是 UTF-8。
 
-**解法**：`<meta charset="utf-8">`，並用 UTF-8 存檔：
-
-```powershell
-Set-Content -Path C:\web\www\index.html -Encoding UTF8
-```
+**解法**：確認檔案內有 `<meta charset="utf-8">`，再用記事本開啟 `C:\web\www\index.html`，**另存新檔**並將編碼選為 **UTF-8**。若儲存後仍是亂碼，依 [IIS 章的建立首頁內容](/guide/iis#_2-建立首頁內容) 重新建立檔案。
 
 ## DHCP 階段
 
