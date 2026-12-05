@@ -28,7 +28,7 @@ AD DS 升級時已自動安裝 DNS 並建立 `ksvs.edu` AD 整合區域，這裡
 1. DNS 管理員 → 對 **反向對應區域** 按右鍵 → **新增區域** → **主要區域**。
 2. 選 **IPv4 反向對應區域**，網路識別碼填 `192.168.1`（LAN）。
 3. 在該區域按右鍵 → **新增指標 (PTR)**，主機 IP 填 `254`，主機名稱填 `Server-01.ksvs.edu`。
-4. 另建 `120.118.1` 反向區域，為 Linux（`.100`）與 Notebook（`.200`）建立 PTR。
+4. 另建 `120.118.1` 反向區域，為 Linux-01（`.100`）與 Notebook-01（`.200`）建立 PTR 記錄。
 
 驗證：
 
@@ -67,7 +67,7 @@ Resolve-DnsName time.ksvs.edu
 nslookup www.ksvs.edu
 ```
 
-應回傳 `192.168.1.254`。若回 `Non-existent domain`，先確認用戶端 DNS 是否指向 `192.168.1.254`。
+應回傳 `192.168.1.254`。若回傳 `Non-existent domain`，先確認用戶端 DNS 是否已指向 `192.168.1.254`。
 
 ## 轉寄站（Forwarders，選配）
 
@@ -84,11 +84,11 @@ Add-DnsServerForwarder -IPAddress 8.8.8.8, 168.95.1.1
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| `Resolve-DnsName` 逾時 | DNS 服務沒啟動 | `Get-Service DNS` 確認，必要時 `Start-Service DNS` |
-| 用戶端查不到 `www` | 用戶端 DNS 指向錯誤 | 改指 `192.168.1.254` |
-| 記錄變成 `www.ksvs.edu.ksvs.edu` | 新增時輸入了完整名稱 | 刪掉重建，只輸入 `www` |
-| 對外網站查不到 | 沒設轉寄站 | 設定轉寄站 |
-| 網域登入很慢 | 用戶端把外部 DNS 排在第一 | 只留 Server-01 當 DNS |
+| `Resolve-DnsName` 逾時 | DNS 服務未啟動 | 執行 `Get-Service DNS` 確認，必要時以 `Start-Service DNS` 啟動 |
+| 用戶端查不到 `www` | 用戶端 DNS 指向錯誤 | 將用戶端 DNS 改為 `192.168.1.254` |
+| 記錄變成 `www.ksvs.edu.ksvs.edu` | 新增時輸入了完整名稱 | 刪除後重建，名稱只輸入 `www` |
+| 對外網站查不到 | 未設定轉寄站 | 設定轉寄站 |
+| 網域登入很慢 | 用戶端將外部 DNS 設為首選 | 只保留 Server-01 作為 DNS |
 
 ## 對應評分
 

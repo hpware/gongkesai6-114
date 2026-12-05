@@ -26,7 +26,7 @@ jobs:
       - run: npm ci
       - run: npx vitepress build
         env:
-          SITE_BASE: /gongkesai-114/
+          SITE_BASE: /gongkesai6-114/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .vitepress/dist

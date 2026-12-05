@@ -1,6 +1,6 @@
 # IIS 與 HTTPS 網站（第 6 項，10 分）
 
-::: info 這一章對應
+::: info 本章對應
 第 6 項：`https://www.ksvs.edu` 網站服務，Linux-01、WK-01、Notebook-01 都能正常瀏覽；並設為網域內瀏覽器的預設首頁。
 :::
 
@@ -11,7 +11,7 @@
 | Default Web Site | `C:\inetpub\wwwroot` | HTTP/HTTPS | 保留不動 |
 | www | `C:\web\www` | HTTPS | 主要評分對象 |
 
-不要修改 Default Web Site 的路徑；附表 C 將兩個站台分開列，評分時兩者都要存在。
+不要修改 Default Web Site 的路徑；附表 C 分開列出兩個站台，評分時兩者皆須存在。
 
 ## 1. 建立實體資料夾
 
@@ -21,7 +21,7 @@ New-Item -ItemType Directory -Path C:\web\www -Force
 
 ## 2. 建立首頁內容
 
-依圖 3 範例包含四行資訊，並填入自己的學校、科別、崗位號碼與姓名：
+依試題圖 3 範例撰寫四行資訊，並填入自己的學校、科別、崗位號碼與姓名：
 
 ```text
 學校名稱：XXXX
@@ -128,7 +128,7 @@ New-NetFirewallRule -DisplayName "HTTPS-In" -Direction Inbound -Protocol TCP -Lo
 
 不要使用「Internet Explorer 維護」（在現代 Windows 11／Edge 上不生效），改用 Edge 原則透過 GPO 派送到所有網域電腦。
 
-### 用 GPO 派送（主要做法）
+### 透過 GPO 派送（主要做法）
 
 1. **伺服器管理員** → **工具** → **群組原則管理**。
 2. 對 `ksvs.edu` 按右鍵 → **在這個網域中建立 GPO 並連結到這裡**，命名 `KSVS-Edge-Homepage` → 右鍵 **編輯**。
@@ -142,7 +142,7 @@ New-NetFirewallRule -DisplayName "HTTPS-In" -Direction Inbound -Protocol TCP -Lo
 | 同上 | `RestoreOnStartup` | REG_DWORD | `4` |
 | `HKLM\SOFTWARE\Policies\Microsoft\Edge\RestoreOnStartupURLs` | `1` | REG_SZ | `https://www.ksvs.edu` |
 
-在用戶端驗證，並開 Edge 的 `edge://policy` 確認 `HomepageLocation` 為 `https://www.ksvs.edu`：
+在用戶端驗證，並開啟 Edge 的 `edge://policy` 確認 `HomepageLocation` 為 `https://www.ksvs.edu`：
 
 ```powershell
 gpupdate /force
@@ -192,12 +192,12 @@ Invoke-WebRequest -Uri "https://www.ksvs.edu" -UseBasicParsing
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| 瀏覽出現憑證警告 | 用戶端不信任根 CA | 確認 GPO 派送、`gpupdate /force` |
-| 404 找不到頁面 | 沒有 `index.html` 或路徑錯 | 確認 `C:\web\www\index.html` 存在 |
-| 連不上（逾時） | 防火牆或站台未啟動 | 開啟 443、`Start-Website www` |
-| 繫結衝突 | 兩個站台搶同一組 IP:443 | 用主機名稱區分，或改 IP |
-| 顯示預設 IIS 畫面 | 開到 Default Web Site | 確認網址是 `https://www.ksvs.edu` |
-| 中文變亂碼 | 檔案編碼不是 UTF-8 | 加 `<meta charset="utf-8">` 並以 UTF-8 存檔 |
+| 瀏覽出現憑證警告 | 用戶端不信任根 CA | 確認 GPO 派送並執行 `gpupdate /force` |
+| 404 找不到頁面 | 缺少 `index.html` 或路徑錯誤 | 確認 `C:\web\www\index.html` 存在 |
+| 連不上（逾時） | 防火牆未開啟或站台未啟動 | 開啟 443 埠、執行 `Start-Website www` |
+| 繫結衝突 | 兩個站台共用同一組 IP:443 | 以主機名稱區分，或改用不同 IP |
+| 顯示預設 IIS 畫面 | 連線至 Default Web Site | 確認網址為 `https://www.ksvs.edu` |
+| 中文變亂碼 | 檔案編碼不是 UTF-8 | 加入 `<meta charset="utf-8">` 並以 UTF-8 編碼存檔 |
 
 ## 對應評分
 

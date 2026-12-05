@@ -1,6 +1,6 @@
 <template>
   <p class="ai-notice">
-    本網站（包含全部內容）由 AI 代理生成。非 AI 生成的版本請看舊版（Windows Server 2019）：<a
+    <strong>AI 生成聲明：</strong>本網站與全部內容皆由 AI 代理（AI Agent）生成；如需非 AI 生成的版本，請參考舊版（Windows Server 2019）：<a
       href="https://gs06.edu.yhw.tw"
       target="_blank"
       rel="noreferrer"

@@ -3,63 +3,59 @@ layout: home
 
 hero:
   name: 電腦修護 · 第一站
-  text: Windows Server 2022 伺服器實作全流程
-  tagline: 114 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種。從拆裝、配線到網域、憑證、網站與虛擬機，一站一站照著做。
+  text: Windows Server 2022 與用戶端實作指南
+  tagline: 114 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種。涵蓋 Windows Server 2022 安裝、AD 網域、憑證、網站、帳號與用戶端虛擬機設定。
   actions:
     - theme: brand
       text: 開始安裝
       link: /guide/install
     - theme: alt
       text: GitHub 原始碼
-      link: https://github.com/hpware/gongkesai-114
+      link: https://github.com/hpware/gongkesai6-114
 
 features:
-  - title: 安裝不再卡關
-    details: 從 ISO 開機、版本選擇、150 GB 系統分割到 Administrator 密碼，逐步截圖說明，避開常見的驅動與分割陷阱。
+  - title: 安裝 Windows Server 2022
+    details: 從安裝媒體開機、版本選擇、150 GB 系統分割到 Administrator 密碼，附逐步截圖與常見問題說明。
     link: /guide/install
     linkText: 開始安裝
-  - title: 網域與憑證一次到位
-    details: AD DS 建立 ksvs.edu、AD CS 企業根 CA、GPO 自動派送根憑證，讓所有加入網域的電腦自動信任。
+  - title: AD 網域與企業根 CA
+    details: 建置 ksvs.edu 網域、設定企業根 CA 並簽發含 SAN 的伺服器憑證，透過 GPO 讓網域電腦自動信任。
     link: /guide/ad-ds
     linkText: 建置網域
-  - title: 網站與服務
-    details: IIS 以 HTTPS 提供 www.ksvs.edu，DHCP 發放 192.168.1.160–200 並保留位址給 WK-01。
+  - title: 網站與網路服務
+    details: 以 IIS 架設 HTTPS 站台 www.ksvs.edu，設定 DNS 記錄與 DHCP 位址池（192.168.1.160–200）及 WK-01 保留位址。
     link: /guide/iis
     linkText: 設定 IIS
   - title: 帳號批次建立
-    details: Teacher01–60、Student01–100、Lab01–70 一次建立完成，並以 RemoveID.ps1 於評分時刪除單數帳號。
+    details: 批次建立 Teacher01–60、Student01–100 與 Lab01–70，並提供評分時刪除單數學生帳號的 RemoveID.ps1。
     link: /guide/users
     linkText: 建立帳號
   - title: 用戶端與虛擬機
-    details: VirtualBox 上的 Fedora 與 Windows 11、Notebook 的 OpenOffice 與桌面設定，含網路與遠端桌面。
+    details: 在 VirtualBox 建置 Linux-01（Fedora）與 WK-01（Windows 11），並完成 Notebook-01 的桌面文字與 OpenOffice 設定。
     link: /guide/linux
     linkText: 設定用戶端
 ---
 
 <div class="station-grid">
   <div class="station-card">
-    <h4>第一站 · 軟硬體安裝與設定</h4>
-    <p>210 分鐘。桌上型電腦拆裝、網路佈線、Windows Server 2022、AD DS／AD CS／IIS／DHCP、Linux 與用戶端。<strong>本指南的主體。</strong></p>
-  </div>
-  <div class="station-card">
-    <h4>第二站 · USB 與藍牙介面卡</h4>
-    <p>210 分鐘。以 ATmega328P 製作介面卡、TFT 選單、Secure Key 與電腦端程式。<strong>屬韌體與程式設計範圍，不在本站。</strong></p>
+    <h4>第一站 · 系統、伺服器與用戶端</h4>
+    <p>210 分鐘。本站涵蓋第一站的系統與軟體設定：Windows Server 2022、AD DS／DNS／DHCP／AD CS／IIS、帳號、虛擬機與用戶端。<strong>不含硬體拆裝與網路佈線。</strong></p>
   </div>
 </div>
 
 ## 這份指南怎麼用
 
-每一章都對應試題的評分項目，並在章末標註配分，方便練習時核對進度。
+各章皆會標註對應的試題評分項目，方便練習時對照進度。
 
 | 你的狀況 | 建議起點 |
 | --- | --- |
 | 第一次接觸這個職種 | [安裝作業系統](/guide/install) |
 | 已會安裝，想補網域與憑證 | [Active Directory 網域服務](/guide/ad-ds) |
 
-::: tip 關於「01」
+::: tip 關於崗位號碼「01」
 試題中的 `XX` 代表兩位數崗位號碼，本站一律以 01 示範（`Server-01`、`192.168.1.254`、`120.118.1.1`）。
 
-實際操作時只需替換機器名稱與網段：`Server-01`、`Linux-01`、`WK-01`、`Notebook-01`、`192.168.1.x`、`120.118.1.x`。帳號編號（`Teacher01`、`Student01`、`Lab01`）是固定的，不要跟著改。
+實際操作時，只需將機器名稱與網段換成自己的崗位號碼：`Server-01`、`Linux-01`、`WK-01`、`Notebook-01`、`192.168.1.x`、`120.118.1.x`。帳號編號（`Teacher01`、`Student01`、`Lab01`）是固定的，不要跟著改。
 :::
 
 ::: warning 練習環境與競賽環境不同

@@ -1,6 +1,6 @@
 # Linux-01（Fedora）
 
-::: info 這一章對應
+::: info 本章對應
 - 第 4 項：VirtualBox 虛擬機 `Linux-01`、磁碟 50 GB、建置於 `D:\VMachine`
 - 第 5 項：`Lab01`–`Lab70`、`LabGroup`、`/bin/bash`
 - 第 6 項：`linux.ksvs.edu` HTTPS 站台，僅 root 可瀏覽
@@ -10,7 +10,7 @@
 
 ## 1. 建立虛擬機
 
-在 VirtualBox 建立虛擬機（磁碟務必放在 `D:\VMachine\Linux-01\`，網路改用橋接接至 WAN 網卡，切勿用預設 NAT 或 Host-Only）：
+在 VirtualBox 建立虛擬機（磁碟務必建於 `D:\VMachine\Linux-01\`，網路改用橋接至 WAN 網卡，切勿使用預設 NAT 或 Host-Only）：
 
 | 設定 | 值 |
 | --- | --- |
@@ -23,16 +23,16 @@
 
 ### 確認要橋接哪張網卡
 
-認出 IPv4 為 `120.118.1.1` 的那張就是 WAN 網卡（不要選 `192.168.1.254` 的 Host-Only）：
+確認 IPv4 為 `120.118.1.1` 的網卡即為 WAN 網卡（切勿選成 `192.168.1.254` 的 Host-Only）：
 
-- 圖形介面：`Win + R` 輸入 `ncpa.cpl`，看哪張網卡的狀態顯示 `120.118.1.1`。
+- 圖形介面：按 `Win + R` 輸入 `ncpa.cpl`，查看哪張網卡的狀態顯示 `120.118.1.1`。
 - 或用 `ipconfig`：
 
 ```powershell
 ipconfig | Select-String -Pattern "adapter","IPv4"
 ```
 
-- 列出 VirtualBox 認得的橋接介面名稱：
+- 列出 VirtualBox 偵測到的橋接介面名稱：
 
 ```powershell
 & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list bridgedifs |
@@ -42,7 +42,7 @@ ipconfig | Select-String -Pattern "adapter","IPv4"
 ![list bridgedifs：紅框顯示實體網卡名稱與 120.118.1.1](/img/linux-10-bridged-wan.png)
 
 ::: warning 巢狀虛擬化下橋接清單可能為空
-實測在 Proxmox 虛擬機內安裝 VirtualBox 時，橋接驅動 `VBoxNetLwf` 可能未註冊成功而導致 `list bridgedifs` 空白。切勿改用 Host-Only 或 Internal Network（會與附表 A 的 `120.118.1.100` 衝突），請以系統管理員嘗試重裝驅動：
+實測在 Proxmox 虛擬機內安裝 VirtualBox 時，橋接驅動程式 `VBoxNetLwf` 可能未註冊成功而導致 `list bridgedifs` 空白。切勿改用 Host-Only 或 Internal Network（會與附表 A 的 `120.118.1.100` 衝突），請以系統管理員身分嘗試重裝驅動程式：
 
 ```cmd
 :: 以管理員身分執行（路徑依實際安裝位置）
@@ -51,10 +51,10 @@ netcfg -v -l "C:\Program Files\Oracle\VirtualBox\drivers\network\netlwf\VBoxNetL
 :::
 
 ::: danger 安裝完成先退出 ISO 再開機
-裝完若未移除光碟機的 ISO，重開機可能再次進入 Live 環境（所有設定重開就會消失）。請先關機，到 **VirtualBox → 設定 → 儲存裝置** 清除 ISO 後再從硬碟開機。
+安裝完成後若未卸載光碟機的 ISO，重開機可能再次進入 Live 環境（所有設定於重開後都會消失）。請先關機，至 **VirtualBox → 設定 → 儲存裝置** 移除 ISO 後再從硬碟開機。
 :::
 
-Fedora Workstation 安裝程式不含 root／使用者設定頁；初次開機於 Initial Setup 建立一名管理員使用者後，可用以下指令設 root 密碼：
+Fedora Workstation 安裝程式不含 root／使用者設定頁；初次開機於 Initial Setup 建立一名管理員使用者後，可用以下指令設定 root 密碼：
 
 ```bash
 sudo passwd root
@@ -77,7 +77,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 ### 安裝畫面
 
-Fedora 43 Workstation 安裝程式共四步：Welcome → Installation method → Storage configuration → Review and install。
+Fedora 43 Workstation 安裝程式共四個步驟：Welcome → Installation method → Storage configuration → Review and install。
 
 ![歡迎畫面：紅框「Install Fedora Linux…」](/img/linux-02-installer-welcome.png)
 
@@ -91,7 +91,7 @@ Fedora 43 Workstation 安裝程式共四步：Welcome → Installation method �
 
 ![安裝進行中畫面](/img/linux-09-progress.png)
 
-安裝完成初次開機後，進終端機補設主機名稱並解鎖 root（Fedora 預設鎖定 root）：
+安裝完成並首次開機後，開啟終端機設定主機名稱並啟用 root 帳號（Fedora 預設鎖定 root）：
 
 ```bash
 sudo hostnamectl set-hostname Linux-01
@@ -112,7 +112,7 @@ ip -br link
 nmcli device status
 ```
 
-附表 A 要求介面名稱為 `Eth0`。修改裝置名稱須寫 systemd `.link` 檔，單改 NetworkManager 連線名不夠：
+附表 A 要求介面名稱為 `Eth0`。變更裝置名稱須建立 systemd `.link` 檔，僅修改 NetworkManager 連線名稱不夠：
 
 ```bash
 # 2. 用 udev/systemd 把裝置改名（把 enp0s3 換成你實際的名稱）
@@ -148,10 +148,10 @@ ip route                  # 確認 default via 120.118.1.1
 ```
 
 ::: warning 實測 `.link` 改名可能不生效
-實作機套用 `.link` 並跑完 `dracut -f` 後，重開 `ip -br link` 仍顯示 `enp0s3`。重開後務必以 `ip -br link` 確認；若裝置名未改，至少將 NetworkManager 連線名改為 `Eth0`（先用 `nmcli connection show` 查連線名，再執行 `nmcli connection modify <連線名> connection.id Eth0`）並確認位址掛於該介面。評分同時看介面名稱與位址。
+實作機套用 `.link` 並執行 `dracut -f` 後，重開機執行 `ip -br link` 仍顯示 `enp0s3`。重開機後務必以 `ip -br link` 確認；若裝置名稱未變更，至少先將 NetworkManager 連線名稱改為 `Eth0`（先以 `nmcli connection show` 查詢連線名稱，再執行 `nmcli connection modify <連線名> connection.id Eth0`），並確認 IP 位址設於該介面。評分會同時檢查介面名稱與位址。
 :::
 
-Linux-01 位在 WAN 網段（`120.118.1.0/24`），DNS 須指到 Server-01 的 LAN 位址（`192.168.1.254`）才能解析 `ksvs.edu`；若不通請檢查 Server-01 的 IPv4 轉送設定。
+Linux-01 位於 WAN 網段（`120.118.1.0/24`），DNS 須指向 Server-01 的 LAN 位址（`192.168.1.254`）才能解析 `ksvs.edu`；若無法連線，請檢查 Server-01 的 IPv4 轉送設定。
 
 ## 3. 建立 Lab01–Lab70
 
@@ -179,7 +179,7 @@ getent passwd Lab01                                     # shell 應為 /bin/bash
 
 ### 安裝 Apache 與 mod_ssl
 
-離線環境沒有對外網路，`dnf install` 連不到 mirror 會直接失敗，須自備 RPM 含所有相依並加 `--disablerepo='*'` 安裝：
+離線環境沒有對外網路，`dnf install` 無法連線至映像站會直接失敗，須先備妥含所有相依套件的 RPM 檔，並加上 `--disablerepo='*'` 安裝：
 
 ```bash
 # 需要的套件（Fedora 43）：httpd、mod_ssl、mod_http2、fedora-logos-httpd、apr、apr-util 等
@@ -213,11 +213,11 @@ sudo tee /var/www/linux/index.html > /dev/null <<'EOF'
 EOF
 ```
 
-### 憑證要先做好，Apache 才起得來
+### 先備妥憑證再啟動 Apache
 
 操作順序為：**先準備憑證 → 再建帳號 → 寫虛擬主機 → 最後啟動 httpd**。`SSLCertificateFile` 檔案不存在時，Apache 會報 `SSL Library Error: ... unable to load certificate` 而無法啟動。
 
-#### 方式一：向 `KSVS-Root-CA` 申請（交件用，推薦）
+#### 方式一：向 `KSVS-Root-CA` 申請（正式評分用，建議）
 
 先於 Server-01 完成 `ADCS-Web-Enrollment` 安裝與 `Install-AdcsWebEnrollment -Force`（見 [AD CS 章](/guide/ad-cs#_1-安裝憑證服務)），即可直接在 Fedora 透過 `http://192.168.1.254/certsrv` 申請與下載。
 
@@ -233,16 +233,16 @@ sudo openssl req -new -newkey rsa:2048 -nodes \
 cat /tmp/linux.csr        # 複製整段（含 BEGIN/END）貼到 Windows 的 C:\linux.csr
 ```
 
-**步驟 2A：用 `/certsrv` 網頁送件（推薦）**
+**步驟 2A：透過 `/certsrv` 網頁申請（建議）**
 
-在 Fedora 瀏覽器開啟 `http://192.168.1.254/certsrv`（僅支援 http，https 會連不上）→ **申請憑證** → **進階憑證申請** → 憑證範本選 **Web Server** → 貼入 `/tmp/linux.csr` → **提交** → 選 **Base 64 編碼** → **下載憑證**（`certnew.cer`），再回首頁 **下載 CA 憑證**。
+在 Fedora 瀏覽器開啟 `http://192.168.1.254/certsrv`（僅支援 http，https 無法連線）→ **申請憑證** → **進階憑證申請** → 憑證範本選 **Web Server** → 貼入 `/tmp/linux.csr` → **提交** → 選 **Base 64 編碼** → **下載憑證**（`certnew.cer`），再回首頁 **下載 CA 憑證**。
 
 ```bash
 # 下載回來的檔名通常是 certnew.cer / certnew.p7b
 sudo cp ~/下載/certnew.cer /etc/pki/tls/certs/linux.crt
 ```
 
-Windows CA 下載的 `.cer` 可能是 DER 格式（Apache 與 `update-ca-trust` 皆須 PEM），先用 `file` 確認，顯示 `data` 則轉檔：
+從 Windows CA 下載的 `.cer` 可能是 DER 格式（Apache 與 `update-ca-trust` 皆須使用 PEM 格式），先以 `file` 確認，若顯示 `data` 則需轉換格式：
 
 ```bash
 file /etc/pki/tls/certs/linux.crt          # 看到 "data" 就是 DER
@@ -252,7 +252,7 @@ sudo mv /etc/pki/tls/certs/linux.crt.pem /etc/pki/tls/certs/linux.crt
 sudo openssl x509 -in /etc/pki/tls/certs/linux.crt -noout -subject   # 能印出 CN 就是 PEM
 ```
 
-**步驟 2B：備案 — 在 Server-01 用 certreq 簽發**
+**步驟 2B（備案）：在 Server-01 以 certreq 簽發**
 
 ```powershell
 # C:\linux.csr 內容就是上面那段 Base64
@@ -267,7 +267,7 @@ Export-Certificate -Cert $ca -FilePath C:\ca.cer -Force
 
 **步驟 3：將憑證統一放到固定路徑**
 
-不論採 2A 或 2B，統一整理到 `/etc/pki/tls/certs/linux.crt`、`/etc/pki/tls/certs/ca.crt` 與 `/etc/pki/tls/private/linux.key`，避免從目前目錄誤蓋檔案：
+不論採用 2A 或 2B，請統一整理至 `/etc/pki/tls/certs/linux.crt`、`/etc/pki/tls/certs/ca.crt` 與 `/etc/pki/tls/private/linux.key`，避免在目前目錄下誤覆蓋檔案：
 
 ```bash
 # 不論走 2A（網頁下載）或 2B（certreq），最後都放到這兩個絕對路徑
@@ -292,7 +292,7 @@ sudo chmod 600 /etc/pki/tls/private/linux.key
 sudo restorecon -Rv /etc/pki/tls
 ```
 
-#### 方式二：自簽（僅供除錯，交件請用方式一）
+#### 方式二：自簽憑證（僅供除錯，正式評分請用方式一）
 
 ```bash
 sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
@@ -309,7 +309,7 @@ sudo htpasswd -c /etc/httpd/.htpasswd root
 # 密碼輸入 Skills@2025
 ```
 
-### 虛擬主機：帳密與來源 IP 都要成立
+### 虛擬主機：同時驗證帳密與來源 IP
 
 ```bash
 sudo tee /etc/httpd/conf.d/linux.conf > /dev/null <<'EOF'
@@ -348,7 +348,7 @@ sudo firewall-cmd --permanent --add-service=https
 sudo firewall-cmd --reload
 ```
 
-在 WK-01 測試（不要加 `-k`；Windows PowerShell 5.1 的 `curl` 是 `Invoke-WebRequest` 別名不吃 `-u`，須寫 `curl.exe`）：
+在 WK-01 測試（請勿加 `-k`；Windows PowerShell 5.1 的 `curl` 是 `Invoke-WebRequest` 的別名，不支援 `-u`，須執行 `curl.exe`）：
 
 ```powershell
 curl.exe -u root:Skills@2025 https://linux.ksvs.edu/ -o NUL -w "%{http_code}\n"
@@ -380,26 +380,24 @@ sudo dnf install -y --disablerepo='*' /tmp/mod_ssl-*.rpm
 sudo systemctl restart httpd
 ```
 
-實測 `httpd` 監聽 80 與 443，Windows 端 `curl.exe https://linux.ksvs.edu/` 回 200，憑證為 `subject=CN=linux.ksvs.edu`、`issuer=CN=KSVS-Root-CA`。
-
-![TLS 連通實測：憑證由 KSVS-Root-CA 簽發、Server 端不跳過驗證回 CODE=200（尚未驗證僅 WK 存取與帳密限制）](/img/linux-ssl-200.png)
+實測 `httpd` 監聽 80 與 443 埠，Windows 端執行 `curl.exe https://linux.ksvs.edu/` 回傳 200，憑證為 `subject=CN=linux.ksvs.edu`、`issuer=CN=KSVS-Root-CA`。
 
 ![httpd 狀態：enabled／active；下方 403 為尚未建立 index.html 所致，非憑證問題](/img/linux-194-httpd.png)
 
 兩個常見誤判：
 
-- **勿用 `sed -i 's/\r//'` 清憑證換行**：在部分 shell 會把 Base64 裡的字母 `r` 刪光，導致「Could not find certificate」；請改用 `tr -d '\r'`。
-- **回傳 403 不一定是憑證錯誤**：TLS 握手成功但缺少 `index.html` 時 Apache 會回 403。
+- **勿用 `sed -i 's/\r//'` 清憑證換行**：在部分 shell 中會將 Base64 內的字母 `r` 全部刪除，導致「Could not find certificate」；請改用 `tr -d '\r'`。
+- **回傳 403 不一定是憑證錯誤**：TLS 交握成功但缺少 `index.html` 時，Apache 也會回傳 403。
 
 ## 5. 遠端桌面（5555 埠）
 
 題目要求 Notebook-01 以 5555 埠遠端桌面操控 Linux-01（加密方式不拘）。
 
 ::: warning 本節尚未實機驗證
-實作環境缺少離線 `xrdp` 與其相依 RPM，5555 埠遠端桌面目前尚未完成實測。Fedora 43 Workstation 預設僅有 Wayland（無 X11），直接安裝 `xrdp` 連線會黑畫面，請依需求擇一採用下方兩條路線。
+實作環境缺少離線 `xrdp` 與其相依 RPM，5555 埠遠端桌面目前尚未完成實測。Fedora 43 Workstation 預設僅有 Wayland（無 X11），直接安裝 `xrdp` 連線會黑畫面，請依需求擇一採用下方兩種方式。
 :::
 
-**路線 A：GNOME 內建 RDP（不需安裝 X11）**
+**方式 A：GNOME 內建 RDP（不需安裝 X11）**
 
 ```bash
 sudo dnf install -y --disablerepo='*' /tmp/rpms/gnome-remote-desktop-*.rpm
@@ -427,7 +425,7 @@ sudo systemctl enable --now gnome-remote-desktop
 sudo firewall-cmd --permanent --add-port=5555/tcp && sudo firewall-cmd --reload
 ```
 
-**路線 B：安裝 X11 桌面搭配 xrdp**
+**方式 B：安裝 X11 桌面搭配 xrdp**
 
 ```bash
 sudo dnf install -y --disablerepo='*' /tmp/rpms/xrdp-*.rpm /tmp/rpms/xorgxrdp-*.rpm /tmp/rpms/xrdp-selinux-*.rpm
@@ -437,7 +435,7 @@ sudo sed -i 's/^port=3389/port=5555/' /etc/xrdp/xrdp.ini
 sudo systemctl restart xrdp
 ```
 
-傳統 xrdp 設定與防火牆放行（路線 B 參考）：
+傳統 xrdp 設定與防火牆放行（方式 B 參考）：
 
 ```bash
 sudo dnf install -y --disablerepo='*' /tmp/rpms/xrdp-*.rpm /tmp/rpms/xorgxrdp-*.rpm
@@ -451,15 +449,15 @@ sudo firewall-cmd --permanent --add-port=5555/tcp
 sudo firewall-cmd --reload
 ```
 
-從 Notebook-01 的「遠端桌面連線」連 `120.118.1.100:5555`（或 `linux.ksvs.edu:5555`）。
+從 Notebook-01 開啟「遠端桌面連線」，連線至 `120.118.1.100:5555`（或 `linux.ksvs.edu:5555`）。
 
-若 SELinux 擋住 5555 埠導致 `xrdp` 起不來（除錯時可暫時 `sudo setenforce 0`，不建議長期關閉）：
+若 SELinux 封鎖 5555 埠導致 `xrdp` 無法啟動（除錯時可暫時執行 `sudo setenforce 0`，但不建議長期關閉）：
 
 ```bash
 sudo semanage port -a -t xrdp_port_t -p tcp 5555
 ```
 
-## 6. NTP（Linux-01 是時間伺服器）
+## 6. NTP 時間伺服器
 
 ![chrony 初始狀態：123/UDP 已監聽，Stratum 0、Not synchronised（尚未設定來源）](/img/linux-195-chrony.png)
 
@@ -489,7 +487,7 @@ sudo ss -lunp | grep 123   # 確認有在監聽 123/UDP
 ![離線 chronyc tracking：Stratum 10、Leap status Normal](/img/ntp-01-linux-tracking.png)
 
 ::: warning 無對外網路時的離線設定
-考場通常無 Internet（本指南實作環境亦同）。註解上游並改用 `local stratum 10` 以本機時鐘供時，Windows 用戶端一樣能對 `time.ksvs.edu` 校時：
+考場通常沒有對外網路（本指南實作環境亦同）。將上游伺服器註解掉，並改用 `local stratum 10` 以本機時鐘提供校時，Windows 用戶端同樣能對 `time.ksvs.edu` 同步時間：
 
 ```bash
 # 1. 把 pool/server 註解掉（不要留著抓不到的上游）
@@ -521,18 +519,18 @@ chronyc tracking
 - [ ] 磁碟 50 GB
 - [ ] `Linux-01` 可解析、可 ping
 - [ ] `Lab01`–`Lab70` 都存在，shell 為 `/bin/bash`
-- [ ] `https://linux.ksvs.edu` 可開，且需要帳密
+- [ ] `https://linux.ksvs.edu` 可正常開啟，且需輸入帳密
 - [ ] 僅 WK-01 可存取
-- [ ] Notebook-01 可用 5555 遠端桌面連上
-- [ ] Linux-01 有抓到上游時間（`chronyc tracking` 顯示正常，或離線時 `local stratum 10` 生效）
+- [ ] Notebook-01 可透過 5555 埠遠端桌面連線
+- [ ] Linux-01 已同步上游時間（`chronyc tracking` 顯示正常，或離線時 `local stratum 10` 生效）
 
 ## 常見問題
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| 帳號 shell 是 `/bin/sh` | `useradd` 沒加 `-s` | `usermod -s /bin/bash Lab01` |
-| HTTPS 連不上 | 防火牆沒開 | `firewall-cmd --add-service=https` |
-| 憑證警告 | 自簽憑證 | 匯入根 CA 或用內部 CA 簽發 |
-| xrdp 起不來 | SELinux 擋 5555 | `semanage port -a` |
-| 無法解析 ksvs.edu | DNS 沒指 Server-01 | `nmcli` 改 DNS |
-| VirtualBox 開機很慢 | 未啟用 VT-x／Nested | BIOS 開 VT-x，或減少記憶體 |
+| 帳號 shell 是 `/bin/sh` | `useradd` 未加 `-s` | 執行 `usermod -s /bin/bash Lab01` |
+| HTTPS 連不上 | 防火牆未開啟 | 執行 `firewall-cmd --add-service=https` |
+| 憑證警告 | 自簽憑證 | 匯入根 CA 或以內部 CA 簽發 |
+| xrdp 無法啟動 | SELinux 封鎖 5555 埠 | 執行 `semanage port -a` 放行 |
+| 無法解析 ksvs.edu | DNS 未指向 Server-01 | 以 `nmcli` 修改 DNS |
+| VirtualBox 開機很慢 | 未啟用 VT-x／巢狀虛擬化 | 於 BIOS 開啟 VT-x，或調降記憶體 |

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { searchOptions, tokenize } from './search.mts'
 
 // GitHub Pages 掛在子路徑下，由部署流程以 SITE_BASE 指定
 const base = process.env.SITE_BASE || '/'
@@ -8,10 +9,12 @@ export default defineConfig({
   lang: 'zh-Hant',
   title: '工科賽 114 · 電腦修護 第一站',
   description:
-    '114 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種 第一站：PC 各組件、週邊設備、電腦網路等軟硬體安裝及設定，以 Windows Server 2022 為主軸的完整實作指南。',
+    '114 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種第一站實作指南，涵蓋 Windows Server 2022、AD DS、DNS、DHCP、AD CS、IIS、帳號與虛擬機／用戶端設定。',
   cleanUrls: false,
   lastUpdated: false,
   srcExclude: ['README.md'],
+  // 結尾的斜線不可省略，否則子路徑會被丟掉
+  sitemap: { hostname: 'https://github.yuanhau.com/gongkesai6-114/' },
   head: [
     ['meta', { name: 'theme-color', content: '#0f766e' }],
     ['link', { rel: 'icon', href: `${base}favicon.svg`, type: 'image/svg+xml' }],
@@ -21,14 +24,14 @@ export default defineConfig({
       'meta',
       {
         property: 'og:description',
-        content: 'Windows Server 2022、AD DS、AD CS、IIS、DHCP、Linux 與用戶端的完整實作流程。'
+        content: 'Windows Server 2022、AD DS、DNS、DHCP、AD CS、IIS、帳號與虛擬機／用戶端實作流程。'
       }
     ]
   ],
   themeConfig: {
     logo: '/logo.svg',
     siteTitle: '電腦修護 第一站',
-    outline: { level: [2, 3], label: '本頁章節' },
+    outline: { level: [2, 3], label: '本頁目錄' },
     nav: [
       { text: '首頁', link: '/' },
       { text: '開始閱讀', link: '/guide/install' },
@@ -46,7 +49,7 @@ export default defineConfig({
           { text: '企業根 CA 與憑證', link: '/guide/ad-cs' },
           { text: 'IIS 與 HTTPS 網站', link: '/guide/iis' },
           { text: '使用者、群組與 RemoveID.ps1', link: '/guide/users' },
-          { text: '登入體驗與開機自動啟動', link: '/guide/logon' }
+          { text: '登入設定、自動啟動與 NTP', link: '/guide/logon' }
         ]
       },
       {
@@ -65,21 +68,22 @@ export default defineConfig({
         ]
       }
     ],
-    socialLinks: [{ icon: 'github', link: 'https://github.com/hpware/gongkesai-114' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/hpware/gongkesai6-114' }],
     footer: {
       message: '本指南依 114 學年度公告試題整理，僅供教學與練習參考。',
-      copyright: '內容以官方試題為準'
+      copyright: '試題內容與評分標準以主辦單位公告為準'
     },
     docFooter: { prev: '上一章', next: '下一章' },
     darkModeSwitchLabel: '外觀',
-    lightModeSwitchTitle: '切換為亮色',
-    darkModeSwitchTitle: '切換為暗色',
+    lightModeSwitchTitle: '切換為淺色模式',
+    darkModeSwitchTitle: '切換為深色模式',
     sidebarMenuLabel: '選單',
     returnToTopLabel: '回到頂端',
     langMenuLabel: '語言',
     search: {
       provider: 'local',
       options: {
+        miniSearch: { options: { tokenize }, searchOptions },
         translations: {
           button: { buttonText: '搜尋', buttonAriaLabel: '搜尋' },
           modal: {

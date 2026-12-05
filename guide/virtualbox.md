@@ -1,6 +1,6 @@
 # VirtualBox 建置虛擬機
 
-::: info 這一章對應
+::: info 本章對應
 第 4 項：VirtualBox 安裝、`Linux-01` 與 `WK-01` 兩部虛擬機、磁碟容量、**全部建置於 `VMachine(D:)`**。
 :::
 
@@ -10,7 +10,7 @@
 
 ## 0. 先改預設存放位置（最重要）
 
-第 4 項要求虛擬機建置於 `VMachine(D:)`。先改掉預設路徑（原本在 `C:\Users\<使用者>\VirtualBox VMs`），避免事後搬移出錯。
+第 4 項要求所有虛擬機皆建置於 `VMachine(D:)`。請先變更預設路徑（原為 `C:\Users\<使用者>\VirtualBox VMs`），避免事後搬移出錯。
 
 **檔案 → 偏好設定 → 一般 → 預設機器資料夾** 改為：
 
@@ -37,7 +37,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
   Select-Object Version, Installed
 ```
 
-未安裝則下載 `VC_redist.x64.exe`（`aka.ms/vs/17/release/vc_redist.x64.exe`）並執行靜默安裝：
+未安裝時請下載 `VC_redist.x64.exe`（`aka.ms/vs/17/release/vc_redist.x64.exe`）並執行背景安裝：
 
 ```powershell
 .\VC_redist.x64.exe /install /quiet /norestart
@@ -45,8 +45,8 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 :::
 
 1. 執行 `VirtualBox-7.x.x-Win.exe`，元件維持預設按 **Next**。
-2. 出現「Warning: Network Interfaces」按 **Yes**（安裝期間會短暫斷網）。
-3. 完成後按 **完成**，不需要重開機。
+2. 出現「Warning: Network Interfaces」提示時按 **Yes**（安裝期間網路會短暫中斷）。
+3. 完成後按 **完成**，不需重新開機。
 
 ![安裝歡迎頁：紅框按「下一步」](/img/virtualbox-07-install-welcome.png)
 
@@ -56,7 +56,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 
 ![安裝完成頁：紅框按「完成」](/img/virtualbox-09-install-done.png)
 
-題目未要求 Extension Pack，現場沒有提供時不需特別尋找。確認版本：
+試題未要求安裝 Extension Pack，現場未提供時不需另外安裝。確認版本：
 
 ```powershell
 & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" --version
@@ -72,7 +72,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 | --- | --- |
 | 名稱 | `Linux-01` |
 | 資料夾 | `D:\VMachine\Linux-01`（確認不是 C:） |
-| 開機媒體 | 依手邊媒體選擇 ISO 或宿主光碟機（見下方「掛上安裝媒體」） |
+| 開機媒體 | 依手邊媒體選擇 ISO 或宿主機光碟機（見下方「掛載安裝媒體」） |
 | 類型 | Linux |
 | 版本 | Fedora (64-bit) |
 | 記憶體 | 2048 MB |
@@ -90,9 +90,9 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 | 頁籤 | 設定 |
 | --- | --- |
 | 系統 → 主機板 | 晶片組 PIIX3、勾選 IO APIC |
-| 系統 → 處理器 | 1–2 vCPU，不要勾選「啟用嵌套分頁」以外不明的選項 |
+| 系統 → 處理器 | 1–2 vCPU，除「啟用巢狀分頁」外，其他選項維持預設即可 |
 | 顯示 → 螢幕 | 視訊記憶體 128 MB、圖形控制器 VMSVGA（實作機例外見下圖說明） |
-| 網路 → 介面卡 1 | 附加到 **橋接介面卡**，選接 WAN（`120.118.1.0/24`）的實體網卡 |
+| 網路 → 介面卡 1 | 附加到 **橋接介面卡**，選擇接 WAN（`120.118.1.0/24`）的實體網卡 |
 
 ![設定 → 系統 → 主機板：PIIX3、TPM 無、勾選硬體時鐘以 UTC；圖中記憶體 4096 MB（實作機從 2048 MB 調高後安裝程式才不卡住）](/img/virtualbox-18-system-board.png)
 
@@ -106,7 +106,7 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 
 宿主機只有 8 GB 記憶體時，Linux-01 建議給 2048 MB；安裝階段一次開一台，跨機驗證（WK 連 Linux HTTPS 與 NTP）時兩台須同時開機，屆時先關閉其他程式。
 
-### 用指令一次建好
+### 使用指令建立
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
@@ -120,9 +120,9 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 `--size` 單位為 MB（50 GB = `51200`）；`--bridgeadapter1` 須指定接 WAN 的網卡名稱（可用 `VBoxManage list bridgedifs` 查詢）。
 
-### 掛上安裝媒體：三種情況，選你手上有的那個
+### 掛載安裝媒體
 
-| 你手上有什麼 | 怎麼掛 | 說明 |
+| 安裝媒體類型 | 掛載方式 | 說明 |
 | --- | --- | --- |
 | ISO 檔（最常見） | `--medium "D:\iso\Fedora-Workstation-Live-43.iso"` | 一般情況直接指定 ISO |
 | 實體光碟在光碟機裡 | `--medium host:E:` | 先用 `Get-Volume` 確認代號 |
@@ -147,7 +147,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 ## 3. 建立 WK-01（Windows 11，100 GB／C 70 + D 30）
 
-安裝媒體同樣以 ISO 檔為優先，僅在實體光碟或宿主光碟機情境下改用 `host:`；裝完由 **裝置 → 光碟機 → 退出** 卸載媒體：
+安裝媒體同樣以 ISO 檔為優先，僅在實體光碟或宿主機光碟機情境下改用 `host:`；裝完由 **裝置 → 光碟機 → 退出** 卸載媒體：
 
 ```powershell
 # 最常見：Windows 11 ISO 檔
@@ -166,7 +166,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 | 名稱 | `WK-01` |
 | 資料夾 | `D:\VMachine\WK-01` |
 | 類型／版本 | Microsoft Windows / Windows 11 (64-bit) |
-| 記憶體 | 4096 MB（宿主機吃緊時 2048） |
+| 記憶體 | 4096 MB（宿主機記憶體不足時改為 2048 MB） |
 | 處理器 | 2 |
 | 硬碟 | 100 GB |
 
@@ -180,7 +180,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 | 頁籤 | 設定 |
 | --- | --- |
-| 系統 → 處理器 | 2 vCPU，勾選 **啟用嵌套分頁（Nested Paging）** |
+| 系統 → 處理器 | 2 vCPU，勾選 **啟用巢狀分頁（Nested Paging）** |
 | 顯示 → 螢幕 | 視訊記憶體 128 MB |
 | 網路 → 介面卡 1 | **僅限主機（Host-Only）**，選 `VirtualBox Host-Only Ethernet Adapter`（LAN 側） |
 
@@ -215,11 +215,11 @@ reg add HKLM\SYSTEM\Setup\LabConfig /v BypassCPUCheck /t REG_DWORD /d 1 /f
 Get-Volume | Format-Table DriveLetter, FileSystemLabel, Size
 ```
 
-## 3.5 兩張網卡怎麼來：實體網卡當 WAN、Host-Only 當 LAN
+## 3.5 實體網卡（WAN）與 Host-Only（LAN）
 
 競賽機有兩張實體網卡（LAN + WAN）。本指南實作機（Proxmox 虛擬機）只有一張實體網卡 `net0`（接 `testvnet`），第二張網卡由 VirtualBox 的 Host-Only 提供：
 
-| 角色 | 網卡來源 | Server-01 位址 | 誰在這側 |
+| 角色 | 網卡來源 | Server-01 位址 | 同網段主機 |
 | --- | --- | --- | --- |
 | WAN | 實體網卡（Proxmox `net0`／`testvnet`） | `120.118.1.1/24` | Linux-01（橋接，`120.118.1.100`）、Notebook-01（`120.118.1.200`） |
 | LAN | VirtualBox Host-Only | `192.168.1.254/24` | WK-01（僅限主機，DHCP 取得 `192.168.1.190`） |
@@ -230,7 +230,7 @@ Get-Volume | Format-Table DriveLetter, FileSystemLabel, Size
 | --- | --- | --- |
 | Server-01 | 實體網卡 ＋ Host-Only | 一張對外、一張對內 |
 | Linux-01 | 橋接介面卡 → 實體網卡 | 取得 `120.118.1.0/24` 固定位址 |
-| WK-01 | 僅限主機 → `VirtualBox Host-Only Ethernet Adapter` | 落在 `192.168.1.0/24` 並取 DHCP（誤設橋接會跑到 WAN 而無法入網） |
+| WK-01 | 僅限主機 → `VirtualBox Host-Only Ethernet Adapter` | 位於 `192.168.1.0/24` 並由 DHCP 取得位址（誤設橋接會連到 WAN，無法加入網域） |
 
 ### 建立並設定 Host-Only 網卡
 
@@ -269,9 +269,9 @@ Write-Host "使用中的 Host-Only 介面：$lan"
 
 設定完再到 Windows「網路連線」將這張卡改名為 `LAN`（見 [主機命名、磁碟與網路 §3](/guide/system-basics#_3-網路介面名稱與-ip)）。
 
-為何不用 NAT 或內部網路：NAT 固定配發 `10.0.2.x`，無法指定題目 IP；內部網路僅存在於 VM 之間，宿主（Server-01）不會擁有 LAN 介面。Host-Only 直接在 Windows 上建立 LAN 網卡，最貼近競賽機架構。
+為何不使用 NAT 或內部網路：NAT 固定配發 `10.0.2.x`，無法指定試題 IP；內部網路僅限於虛擬機之間，宿主機（Server-01）不會擁有 LAN 介面。Host-Only 會直接在 Windows 上建立 LAN 網卡，最貼近實體競賽機架構。
 
-#### 如果 `hostonlyif create` 回 E_FAIL
+#### 若 `hostonlyif create` 回傳 E_FAIL
 
 實測在 Proxmox 虛擬機內執行 VirtualBox 時，首次 `create` 可能失敗：
 
@@ -280,12 +280,12 @@ VBoxManage.exe: error: Failed to create the host-only adapter
 VBoxManage.exe: error: Could not find Host Interface Networking driver! Please reinstall.
 ```
 
-此時 `Get-Service -Name VBox*` 會顯示 `VBoxSDS` 為 `Stopped`，代表網路驅動未註冊成功。重跑一次安裝程式（`Start-Process E:\VBoxWin.exe`）後再重新 `create` 即可。
+此時 `Get-Service -Name VBox*` 會顯示 `VBoxSDS` 為 `Stopped`，代表網路驅動程式未註冊成功。重新執行安裝程式（`Start-Process E:\VBoxWin.exe`）後再重新 `create` 即可。
 
 ![E_FAIL 失敗畫面：紅框為驅動找不到錯誤與 VBoxSDS Stopped](/img/virtualbox-02-vbinstall.png)
 
 ::: danger 巢狀虛擬化下橋接清單為空時
-實測在 Proxmox 虛擬機內的巢狀環境，橋接驅動 `VBoxNetLwf` 可能註冊失敗，導致 `list bridgedifs` 為空：
+實測在 Proxmox 虛擬機內的巢狀環境，橋接驅動程式 `VBoxNetLwf` 可能註冊失敗，導致 `list bridgedifs` 為空：
 
 ```powershell
 & $vbm list bridgedifs | Select-String "Name:|Status:|IPAddress:"   # 完全沒有輸出
@@ -295,10 +295,10 @@ VBoxManage.exe: error: Could not find Host Interface Networking driver! Please r
 
 ![巢狀環境實測：紅框為 bridgeadapter1 警告與空白的 list bridgedifs](/img/virtualbox-04-bridged-empty.png)
 
-這是巢狀環境的驅動限制，切勿因此改用 NAT 或「內部網路」（會偏離題目網段拓撲）。修復方式見 Linux 章的 `netcfg` 指令；實體競賽機的兩張實體網卡則可正常橋接。
+這是巢狀環境的驅動程式限制，切勿因此改用 NAT 或「內部網路」（會偏離試題網段拓撲）。修復方式見 Linux 章節的 `netcfg` 指令；實體競賽機的兩張實體網卡則可正常橋接。
 :::
 
-## 4. VM 清單要長這樣
+## 4. 確認虛擬機清單
 
 ![VirtualBox 機器清單：紅框顯示 Linux 與 WK 兩台（實作機命名為 Linux-XX／WK-XX）](/img/virtualbox-22-vm-list.png)
 
@@ -331,9 +331,9 @@ WK-01
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| `VT-x is not available (VERR_VMX_NO_VMX)` | 宿主 BIOS 未開虛擬化，或虛擬機未開嵌套虛擬化 | BIOS 開 VT-x／Proxmox CPU 類型設為 `host` |
-| 開機卡在 `FATAL: No bootable medium found` | ISO 沒掛上或開機順序錯 | 設定 → 儲存裝置，掛上安裝媒體 |
-| Windows 11 安裝程式說硬體不符 | 硬體檢查 | 用上方的 `LabConfig` 登錄值繞過 |
-| VM 跑很慢 | 記憶體不足、未開 VT-x | 降記憶體、安裝階段一次只跑一台 |
-| 改了預設資料夾但新 VM 還在 C: | 建立精靈的「資料夾」欄未變更 | 建立時手動指定 `D:\VMachine\...` |
-| 搬移後 VM 開不起來 | 用檔案總管直接剪貼造成 UUID 衝突 | 改用 **機器 → 移動** 或 `VBoxManage movevm` |
+| `VT-x is not available (VERR_VMX_NO_VMX)` | 宿主機 BIOS 未開啟虛擬化，或虛擬機未啟用巢狀虛擬化 | 於 BIOS 開啟 VT-x／將 Proxmox CPU 類型設為 `host` |
+| 開機卡在 `FATAL: No bootable medium found` | ISO 未掛載或開機順序錯誤 | 設定 → 儲存裝置，掛載安裝媒體 |
+| Windows 11 安裝程式提示硬體不符 | 硬體檢查 | 用上方的 `LabConfig` 登錄值繞過 |
+| 虛擬機執行緩慢 | 記憶體不足、未啟用 VT-x | 調降記憶體，安裝階段一次只執行一台 |
+| 已改預設資料夾，但新虛擬機仍在 C: | 建立精靈的「資料夾」欄未變更 | 建立時手動指定 `D:\VMachine\...` |
+| 搬移後虛擬機無法啟動 | 直接用檔案總管剪貼造成 UUID 衝突 | 改用 **機器 → 移動** 或 `VBoxManage movevm` |

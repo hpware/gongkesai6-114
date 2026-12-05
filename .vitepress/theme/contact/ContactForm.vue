@@ -112,7 +112,7 @@ async function copyMessage() {
       await navigator.clipboard.writeText(text)
       copyState.value = 'copied'
       copyNote.value =
-        '已複製。請貼到郵件中，寄給 edu@yuanhau.com。'
+        '已複製到剪貼簿，請貼至郵件中並寄給 edu@yuanhau.com。'
       return
     } catch {
       // 權限被拒或瀏覽器限制，往下試舊方法。
@@ -122,14 +122,14 @@ async function copyMessage() {
   if (legacyCopy(text)) {
     copyState.value = 'copied'
     copyNote.value =
-      '已複製。請貼到郵件中，寄給 edu@yuanhau.com。'
+      '已複製到剪貼簿，請貼至郵件中並寄給 edu@yuanhau.com。'
     return
   }
 
   copyState.value = 'manual'
   copyNote.value = hasClipboardApi
-    ? '瀏覽器拒絕讓網站寫入剪貼簿。下方已顯示完整訊息，請按「全選」後自行複製。'
-    : '這個瀏覽器在目前環境不允許網站直接寫入剪貼簿（例如以 HTTP 開啟，而非 HTTPS）。下方已顯示完整訊息，請按「全選」後自行複製。'
+    ? '瀏覽器拒絕網站寫入剪貼簿。下方已顯示完整訊息，請按「全選」後自行複製。'
+    : '目前環境不允許網站直接寫入剪貼簿（例如以 HTTP 而非 HTTPS 開啟）。下方已顯示完整訊息，請按「全選」後自行複製。'
   await nextTick()
   manualBox.value?.focus()
   manualBox.value?.select()
@@ -146,7 +146,7 @@ function selectManualText() {
     <div class="contact-form__field">
       <label class="contact-form__label" for="contact-category">問題類別</label>
       <select id="contact-category" v-model="category" class="contact-form__input">
-        <option value="">請選擇（也可以不選）</option>
+        <option value="">請選擇（可不選）</option>
         <option v-for="item in CONTACT_CATEGORIES" :key="item" :value="item">
           {{ item }}
         </option>
@@ -167,7 +167,7 @@ function selectManualText() {
         aria-describedby="contact-page-hint"
       />
       <p id="contact-page-hint" class="contact-form__hint">
-        從章節底部的「回報本頁問題」進來會自動填入。
+        從各章底部的「回報本頁問題」進來時會自動填入。
       </p>
     </div>
 
@@ -188,7 +188,7 @@ function selectManualText() {
         @input="descriptionError = ''"
       />
       <p id="contact-description-hint" class="contact-form__hint">
-        做到哪一步、看到什麼、原本預期什麼。
+        請簡述操作步驟、實際看到的畫面或錯誤訊息，以及原本預期的結果。
       </p>
       <p v-if="descriptionError" class="contact-form__error" role="alert">
         {{ descriptionError }}
@@ -196,14 +196,14 @@ function selectManualText() {
     </div>
 
     <div class="contact-form__field">
-      <label class="contact-form__label" for="contact-name">怎麼稱呼你（選填）</label>
+      <label class="contact-form__label" for="contact-name">稱呼（選填）</label>
       <input
         id="contact-name"
         v-model="person"
         class="contact-form__input"
         type="text"
         autocomplete="name"
-        placeholder="留空也可以"
+        placeholder="可留空"
       />
     </div>
 
@@ -221,11 +221,11 @@ function selectManualText() {
     </div>
 
     <p v-if="tooLong" class="contact-form__warning" role="status">
-      訊息太長，部分郵件程式可能截斷或打不開。請改用「複製訊息內容」，貼到郵件中寄給 {{ CONTACT_EMAIL }}。
+      訊息過長，部分郵件程式可能截斷或無法開啟。請改按「複製訊息內容」，再貼至郵件中寄給 {{ CONTACT_EMAIL }}。
     </p>
 
     <p v-if="mailOpened" class="contact-form__status" role="status">
-      請在郵件程式中按「傳送」。如果沒有任何反應，請改用「複製訊息內容」。
+      已嘗試開啟郵件程式，請在郵件程式中按下「傳送」。若沒有反應，請改按「複製訊息內容」。
     </p>
 
     <p
@@ -238,7 +238,7 @@ function selectManualText() {
     </p>
 
     <div v-if="copyState === 'manual'" class="contact-form__manual">
-      <label class="contact-form__label" for="contact-manual">完整訊息（可手動複製）</label>
+      <label class="contact-form__label" for="contact-manual">完整訊息（請手動複製）</label>
       <textarea
         id="contact-manual"
         ref="manualBox"

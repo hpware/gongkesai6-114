@@ -1,6 +1,6 @@
 # 使用者、群組與 RemoveID.ps1（第 5 項，10 分）
 
-::: info 這一章對應
+::: info 本章對應
 第 5 項：建立附表 B 的所有使用者，資訊須與附表 B 完全一致；並撰寫 `RemoveID.ps1`，可刪除 `Student01`–`Student100` 中的**單數號**共 50 個帳號。
 :::
 
@@ -16,7 +16,7 @@
 ## 0. 先關閉密碼複雜性（順序很重要）
 
 ::: danger 建立帳號前先執行這一步
-Windows 密碼複雜性禁止密碼包含帳號名稱，而 `Teacher2025@` 含 `Teacher20`、`Student2025@` 含 `Student20`。未先關閉就批次建帳，這兩個帳號會失敗並留下已停用的殘骸（詳見「[必看：Teacher20 與 Student20 會建不起來](#⚠️-必看-teacher20-與-student20-會建不起來)」）。
+Windows 密碼複雜性禁止密碼包含帳號名稱，而 `Teacher2025@` 含 `Teacher20`、`Student2025@` 含 `Student20`。未先關閉就批次建立帳號，這兩個帳號會失敗並留下已停用的殘留帳號（詳見「[必看：Teacher20 與 Student20 會建不起來](#⚠️-必看-teacher20-與-student20-會建不起來)」）。
 
 ```powershell
 Set-ADDefaultDomainPasswordPolicy -Identity ksvs.edu -ComplexityEnabled $false
@@ -39,7 +39,7 @@ New-ADGroup -Name "TeacherGroup" -GroupScope Global -GroupCategory Security -Pat
 New-ADGroup -Name "StudentGroup" -GroupScope Global -GroupCategory Security -Path "OU=KSVS,DC=ksvs,DC=edu"
 ```
 
-不使用 OU 也可行：拿掉上方與下方指令中的 `-Path`，帳號會建在預設 `CN=Users` 容器。全篇做法保持一致即可；本指南截圖採用 `OU=KSVS`。
+也可以不建立 OU：移除上下指令中的 `-Path`，帳號會建在預設的 `CN=Users` 容器。前後做法保持一致即可；本指南截圖採用 `OU=KSVS`。
 
 ## 2. 批次建立教師帳號
 
@@ -80,7 +80,7 @@ Teacher2025@
 ^^^^^^^ 20  ← 與帳號 Teacher20 相同
 ```
 
-因此建立 `Teacher20` 會報錯：
+因此建立 `Teacher20` 時會出現錯誤：
 
 ```text
 New-ADUser : 密碼不符合網域的長度、複雜性或歷程記錄要求。
@@ -118,9 +118,9 @@ Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu |
 安裝 DC → 關閉複雜性 → 建立 Teacher／Student／Lab 帳號 → 收工
 ```
 
-### 如果已經踩到了
+### 若已遇到錯誤
 
-關閉複雜性後，二選一修復（選擇二較乾淨）：
+關閉密碼複雜性後，可任選以下方式修復（選擇二較單純）：
 
 ```powershell
 # 選擇一：補密碼再啟用（順序不能顛倒，先啟用一定失敗）
@@ -212,7 +212,7 @@ Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force
 C:\Scripts\RemoveID.ps1
 ```
 
-確認刪除數為 50、剩餘為偶數號（`$i % 2 -eq 1` 為單數編號）：
+確認共刪除 50 個帳號，且剩餘皆為偶數編號（`$i % 2 -eq 1` 代表單數編號）：
 
 ```powershell
 (Get-ADUser -Filter "SamAccountName -like 'Student*'").Count   # 應剩 50
@@ -238,11 +238,11 @@ net localgroup Users NBUser /add
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| 帳號變成 `Teacher1` | 沒用 `{0:D2}` 補零 | 重新建立或 `Rename-ADObject` |
-| 建立到一半失敗 | 沒先關閉密碼複雜性（Teacher20／Student20 會中） | 回到本章第 0 節關閉原則，再依「必看」一節修復殘骸 |
-| `RemoveID.ps1` 無法執行 | 執行原則限制 | `Set-ExecutionPolicy RemoteSigned` |
-| 刪完剩 51 個 | 迴圈範圍錯（0..100 或 1..101） | 應為 `1..100` 且只刪單數 |
-| 群組成員數不對 | `Add-ADGroupMember` 迴圈沒跑到 | 逐一確認或重新加入 |
+| 帳號變成 `Teacher1` | 未以 `{0:D2}` 補零 | 重新建立或以 `Rename-ADObject` 更名 |
+| 建立到一半失敗 | 未先關閉密碼複雜性（Teacher20／Student20 會失敗） | 回到本章第 0 節關閉原則，再依「必看」一節修復殘留帳號 |
+| `RemoveID.ps1` 無法執行 | 執行原則限制 | 執行 `Set-ExecutionPolicy RemoteSigned` |
+| 刪完剩 51 個 | 迴圈範圍錯誤（0..100 或 1..101） | 應為 `1..100` 且只刪單數 |
+| 群組成員數不對 | `Add-ADGroupMember` 迴圈未完整執行 | 逐一確認或重新加入 |
 
 ## 對應評分
 

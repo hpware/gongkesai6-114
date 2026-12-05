@@ -1,19 +1,19 @@
 # 主機命名、磁碟與網路（第 4、5 項）
 
-::: info 這一章對應
+::: info 本章對應
 - 第 4 項：實體機名稱 `Server-01`、硬碟容量與標籤
 - 第 5 項：電腦管理者、使用者、網路介面的名稱、IP Address、PowerShell 腳本
 :::
 
 ## 1. 變更電腦名稱
 
-務必在升級網域控制站之前改好名稱；升級後再改須執行 `netdom renamecomputer` 並調整 DNS／SPN，失敗風險高。
+務必在升級網域控制站前完成改名；升級後再變更須執行 `netdom renamecomputer` 並調整 DNS 與 SPN，失敗風險高。
 
 ### 圖形介面
 
 1. 開啟 **伺服器管理員** → 左側 **本機伺服器**（或按 `Win + R` 輸入 `sysdm.cpl`）。
-2. 點「電腦名稱」右側的值 → 按 **變更**。
-3. 將原本的隨機名稱改為 `Server-01`（01 換成崗位號碼）→ 按 **確定**。
+2. 點選「電腦名稱」右側的值 → 按 **變更**。
+3. 將原本的隨機名稱改為 `Server-01`（01 請換成自己的崗位號碼）→ 按 **確定**。
 4. 出現重新啟動提示時按 **確定**，關閉視窗並重新開機。
 
 ![系統內容：紅框為「變更」按鈕](/img/system-basics-01-sysdm.png)
@@ -38,7 +38,7 @@ Restart-Computer -Force
 | C: | 150 GB | `System` |
 | D: | 其餘全部（約 362 GB） | `VMachine` |
 
-C: 不會自動命名為 `System`，D: 也可能尚未格式化而顯示為 RAW。標籤請照題目輸入 `VMachine`（V、M 大寫），打成其他大小寫可能被判不符。
+C: 不會自動命名為 `System`，D: 也可能尚未格式化而顯示為 RAW。標籤請依試題規定輸入 `VMachine`（V、M 大寫），大小寫不符可能被扣分。
 
 ![磁碟管理：C: 為 149 GB NTFS，紅框的 D: 為 362 GB RAW](/img/system-basics-07-diskmgmt.png)
 
@@ -49,10 +49,10 @@ C: 不會自動命名為 `System`，D: 也可能尚未格式化而顯示為 RAW�
 3. 處理 D:，依狀態選擇：
    - **未配置空間** → 右鍵 **新增簡單磁碟區**
    - **RAW**（已有磁碟區但無檔案系統）→ 右鍵 **格式化**
-   - **已是 NTFS** → 右鍵 **內容** 改標籤就好，不要格式化
+   - **已是 NTFS** → 右鍵 **內容** 修改標籤即可，不要格式化
 4. 磁碟區標籤輸入 `VMachine`、檔案系統選 NTFS、勾選「執行快速格式化」→ **確定**。
 
-若 `D:` 被光碟機佔用，先對光碟機按右鍵 → **變更磁碟機代號及路徑** 改為 `Y:` 等其他代號，再把資料磁碟指定為 `D:`。
+若 `D:` 被光碟機占用，先對光碟機按右鍵 → **變更磁碟機代號及路徑** 改為 `Y:` 等其他代號，再將資料磁碟指定為 `D:`。
 
 ![格式化 D:：紅框的磁碟區標籤填入 VMachine，檔案系統為 NTFS](/img/system-basics-09-format-label.png)
 
@@ -84,20 +84,20 @@ Set-Volume -DriveLetter D -NewFileSystemLabel "VMachine"
 
 ### 介面命名規則
 
-Server-01 兩張網卡都須依規定改名與設 IP：
+Server-01 的兩張網卡皆須依規定重新命名並設定 IP：
 
 | 網卡 | 網卡來源 | 名稱 | IP |
 | --- | --- | --- | --- |
 | 外網 | 實體網卡（本機的 Proxmox 虛擬網卡 net0，接 `testvnet`） | `WAN` | 120.118.1.1/24 |
 | 內網 | VirtualBox 的 Host-Only 虛擬網卡 | `LAN` | 192.168.1.254/24 |
 
-競賽機兩張皆為實體網卡；本指南實作環境以實體網卡當 WAN（Linux-01 橋接此側）、VirtualBox Host-Only 網卡當 LAN（WK-01 接此側）。Host-Only 預設位址為 `192.168.56.1`，須改為 `192.168.1.254` 並停用 VirtualBox 內建 DHCP（改由 Server-01 的 DHCP 角色發放，見 [DHCP 伺服器](/guide/dhcp)）。
+競賽機兩張皆為實體網卡；本指南實作環境以實體網卡作為 WAN（Linux-01 橋接此側）、VirtualBox Host-Only 網卡作為 LAN（WK-01 接此側）。Host-Only 預設位址為 `192.168.56.1`，須改為 `192.168.1.254` 並停用 VirtualBox 內建 DHCP（改由 Server-01 的 DHCP 角色發放，見 [DHCP 伺服器](/guide/dhcp)）。
 
-::: danger 先裝 VirtualBox，再做本節
+::: danger 請先安裝 VirtualBox，再進行本節
 Host-Only 網卡與 `VBoxManage.exe` 由 VirtualBox 提供。尚未安裝時，請先完成 [VirtualBox 建置虛擬機](/guide/virtualbox) 的安裝步驟（含 VC++ 2019 x64）再回來。
 :::
 
-`hostonlyif create` 每跑一次都會多建一張網卡（如 `Adapter #2`），先用 `list` 確認沒有再建立；若已多建，用 `hostonlyif remove` 刪掉多餘的：
+每次執行 `hostonlyif create` 都會新增一張網卡（如 `Adapter #2`），先用 `list` 確認尚未建立再執行；若已重複建立，以 `hostonlyif remove` 刪除多餘網卡：
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
@@ -149,7 +149,7 @@ Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' |
 
 ![hostonlyifs、Get-NetAdapter ifIndex 與 LAN 位址對照](/img/system-basics-14-ifindex.png)
 
-不要猜 `-InterfaceIndex` 編號：每台機器、每次重裝的索引都可能不同（實測同一台重裝兩次，Host-Only 分別為 `2` 與 `11`，寫錯如 `7` 會報「找不到內容『InterfaceIndex』等於『7』」），請一律用 `InterfaceDescription` 或 `-Name` 比對。
+請勿猜測 `-InterfaceIndex` 編號：每台機器、每次重裝的索引值都可能不同（實測同一台重裝兩次，Host-Only 分別為 `2` 與 `11`，寫錯如 `7` 會回報「找不到內容『InterfaceIndex』等於『7』」），建議一律以 `InterfaceDescription` 或 `-Name` 比對。
 
 ```powershell
 # 位址：LAN 已由 VBoxManage 設好，先確認；WAN 這張實體網卡才是這裡要填的
@@ -164,19 +164,19 @@ New-NetIPAddress -InterfaceAlias "WAN" -IPAddress 120.118.1.1 -PrefixLength 24
 
 ![WAN 120.118.1.1 已生效；下方紅字為重複設定 LAN IP 的 already exists 錯誤](/img/system-basics-15-lan-exists.png)
 
-若 `VBoxManage hostonlyif ipconfig` 已設過 `192.168.1.254`，再用 `New-NetIPAddress` 重設會報 `Instance MSFT_NetIPAddress already exists`（錯誤 87）。先跑 `Get-NetIPAddress`，已有位址就跳過。
+若 `VBoxManage hostonlyif ipconfig` 已設過 `192.168.1.254`，再以 `New-NetIPAddress` 重設會回報 `Instance MSFT_NetIPAddress already exists`（錯誤 87）。請先執行 `Get-NetIPAddress`，若已有位址即可略過。
 
 ![改名完成：WAN 與 LAN 皆為 Up，IP 分別為 120.118.1.1 與 192.168.1.254](/img/system-basics-06-adapters-renamed.png)
 
 ### 為什麼兩張網卡都不設預設閘道
 
-Server-01 本身就是兩個網段之間的閘道，`120.118.1.0/24` 與 `192.168.1.0/24` 皆直連於此，兩張網卡預設閘道都要留空。若填了閘道，封包會被誤送上游或造成回程繞圈。預設閘道只需設在用戶端：WK-01 指向 `192.168.1.254`，Linux-01 指向 `120.118.1.1`。
+Server-01 本身就是兩個網段之間的閘道，`120.118.1.0/24` 與 `192.168.1.0/24` 皆直接相連，兩張網卡的預設閘道都要留空。若填入閘道，封包會被誤送上游或形成路由迴圈。預設閘道只需設在用戶端：WK-01 指向 `192.168.1.254`，Linux-01 指向 `120.118.1.1`。
 
 ## 4. 讓兩個網段互通（WK-01 ↔ Linux-01）
 
-WK-01 在 LAN（`192.168.1.0/24`），Linux-01 在 WAN（`120.118.1.0/24`）。兩張網卡不會自動轉送封包，Server-01 必須啟用 IPv4 路由，否則 WK 連不到 `https://linux.ksvs.edu` 也無法校時。
+WK-01 在 LAN（`192.168.1.0/24`），Linux-01 在 WAN（`120.118.1.0/24`）。兩張網卡不會自動轉送封包，Server-01 必須啟用 IPv4 路由，否則 WK-01 連不到 `https://linux.ksvs.edu` 也無法校時。
 
-### 做法一：直接把兩張網卡的 IPv4 轉送打開
+### 做法一：啟用兩張網卡的 IPv4 轉送
 
 ![安裝 Routing 角色回報 Success](/img/net-21-routing.png)
 
@@ -220,8 +220,8 @@ Install-WindowsFeature -Name RemoteAccess,Routing -IncludeManagementTools
 
 接著到 **伺服器管理員 → 工具 → 路由及遠端存取** → 對伺服器按右鍵 **設定並啟用路由及遠端存取** → 選 **自訂設定** → 勾選 **LAN 路由** → 完成 → **啟動服務**。
 
-::: danger 本題不要開 NAT
-若對 LAN→WAN 開啟 NAT，WK 連到 Linux 時來源 IP 會變成 Server 的 WAN IP，導致 `linux.ksvs.edu`（僅放行 `192.168.1.190`）回傳 403。兩個網段請用純路由，不要開啟 NAT。本題不需內網連外；若有對外需求，應另由 WAN 上游處理。
+::: danger 本題不要開啟 NAT
+若對 LAN→WAN 開啟 NAT，WK-01 連線到 Linux-01 時來源 IP 會變成 Server-01 的 WAN IP，導致 `linux.ksvs.edu`（僅放行 `192.168.1.190`）回傳 403。兩個網段請使用純路由，不要開啟 NAT。本題不需內網連外；若有對外需求，應另由 WAN 上游處理。
 :::
 
 ### 驗證（在 WK-01 上）
@@ -261,9 +261,9 @@ DNS: 127.0.0.1
 
 ![ipconfig 確認：WAN 120.118.1.1、LAN 192.168.1.254，遮罩皆為 255.255.255.0](/img/system-basics-13-ipconfig.png)
 
-## 7. 開啟必要的 PowerShell 執行原則
+## 7. 設定 PowerShell 執行原則
 
-後面要執行 `RemoveID.ps1`，先把執行原則設好，免得到時候被擋：
+後續評分需執行 `RemoveID.ps1`，先設好執行原則以免遭到封鎖：
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force

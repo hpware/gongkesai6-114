@@ -1,6 +1,6 @@
 # DHCP 伺服器（第 7 項，10 分）
 
-::: info 這一章對應
+::: info 本章對應
 第 7 項：DHCP 伺服器設定。範圍 `192.168.1.160–200`，保留 `192.168.1.190–200`，其中 `192.168.1.190` 保留給 WK-01。
 :::
 
@@ -26,11 +26,11 @@
 
 | 檢查 | 處理方式 |
 | --- | --- |
-| 有另一台 DHCP 在搶 | 停用 VirtualBox 內建 DHCP（`192.168.56.x`）：`dhcpserver modify --ifname "<LAN 網卡>" --disable` |
-| 殘留舊租約 | 在 WK 上依序執行 `ipconfig /release`、`ipconfig /renew` |
-| MAC 抄錯或格式不對 | 在 WK 執行 `getmac /v`，與保留區 `AA-BB-CC-DD-EE-FF` 逐碼比對 |
-| 保留區先建、範圍後改 | 改完範圍後重啟 DHCP 服務 |
-| 保留區落在 scope 外 | 確認 `-IPAddress` 位在 160–200 範圍內 |
+| 有其他 DHCP 伺服器搶發位址 | 停用 VirtualBox 內建 DHCP（`192.168.56.x`）：`dhcpserver modify --ifname "<LAN 網卡>" --disable` |
+| 殘留舊租約 | 在 WK-01 上依序執行 `ipconfig /release`、`ipconfig /renew` |
+| MAC 輸入錯誤或格式不符 | 在 WK-01 執行 `getmac /v`，與保留區 `AA-BB-CC-DD-EE-FF` 逐碼比對 |
+| 保留區先建、範圍後改 | 改完範圍後重新啟動 DHCP 服務 |
+| 保留區超出領域範圍 | 確認 `-IPAddress` 位於 160–200 範圍內 |
 
 ## 0. 確認 DHCP 角色已安裝
 
@@ -57,7 +57,7 @@ Add-DhcpServerInDC -DnsName "Server-01.ksvs.edu" -IPAddress 192.168.1.254
 Get-DhcpServerInDC
 ```
 
-## 2. 建立 scope
+## 2. 建立領域（Scope）
 
 ### 圖形介面
 
@@ -94,7 +94,7 @@ Set-DhcpServerv4OptionValue -ScopeId 192.168.1.0 `
 
 ## 3. 為 WK-01 建立保留區
 
-![範圍狀態：KSVS-LAN 為 Active、Free=30、InUse=0（僅代表範圍啟用，尚未配發給 WK）](/img/net-24-dhcp.png)
+![範圍狀態：KSVS-LAN 為 Active、Free=30、InUse=0（僅代表範圍啟用，尚未配發給 WK-01）](/img/net-24-dhcp.png)
 
 ![DHCP 主控台位址集區：紅框顯示範圍與排除兩列](/img/dhcp-04-address-pool.png)
 
@@ -104,7 +104,7 @@ Set-DhcpServerv4OptionValue -ScopeId 192.168.1.0 `
 Get-NetAdapter | Format-Table Name, MacAddress
 ```
 
-將 MAC 轉為 `AA-BB-CC-DD-EE-FF` 格式後建立保留區（抄錯一位就會拿不到 `.190`）：
+將 MAC 轉為 `AA-BB-CC-DD-EE-FF` 格式後建立保留區（任一碼輸入錯誤都將無法取得 `.190`）：
 
 ```powershell
 Add-DhcpServerv4Reservation -ScopeId 192.168.1.0 `
@@ -140,19 +140,19 @@ Get-DhcpServerv4Lease -ScopeId 192.168.1.0
 
 ![實際租用（改名 WK-01 前）：192.168.1.190、ClientId 08-00-27-ef-ca-5f、HostName DESKTOP-AQ36S0A、ActiveReservation](/img/dhcp-07-lease-190.png)
 
-WK-01 入網並改名後，保留區的 Name 會隨 DNS 註冊自動更新為 `WK-01.ksvs.edu`，IP 與 MAC 不變：
+WK-01 加入網域並改名後，保留區的 Name 會隨 DNS 註冊自動更新為 `WK-01.ksvs.edu`，IP 與 MAC 不變：
 
-![入網後複查：範圍 160–200 Active、排除 191–200、保留 192.168.1.190 綁 `08-00-27-ef-ca-5f`（Name 已更新為 `WK-01.ksvs.edu`）](/img/dhcp-08-reservation-after-join.png)
+![加入網域後複查：範圍 160–200 Active、排除 191–200、保留 192.168.1.190 綁定 `08-00-27-ef-ca-5f`（Name 已更新為 `WK-01.ksvs.edu`）](/img/dhcp-08-reservation-after-join.png)
 
 ## 常見問題
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| WK-01 拿不到 IP | DHCP 伺服器未授權 | `Add-DhcpServerInDC` 後重新整理 |
-| 拿到 169.254.x.x | 沒有 DHCP 回應 | 檢查服務、防火牆、網路線 |
-| 拿到 160–189 但不是 190 | 保留區沒建或 MAC 錯 | 核對 MAC 與保留區 |
-| 用戶端無法加入網域 | 選項 006 DNS 沒設 | 設定 DNS 為 `192.168.1.254` |
-| 保留區建立失敗 | MAC 格式錯誤 | 用 `AA-BB-CC-DD-EE-FF` 格式 |
+| WK-01 拿不到 IP | DHCP 伺服器未授權 | 執行 `Add-DhcpServerInDC` 後重新整理 |
+| 拿到 169.254.x.x | 沒有 DHCP 回應 | 檢查服務、防火牆與網路線 |
+| 拿到 160–189 但不是 190 | 保留區未建立或 MAC 錯誤 | 核對 MAC 與保留區設定 |
+| 用戶端無法加入網域 | 選項 006 DNS 未設定 | 設定 DNS 選項為 `192.168.1.254` |
+| 保留區建立失敗 | MAC 格式錯誤 | 改用 `AA-BB-CC-DD-EE-FF` 格式 |
 
 ## 對應評分
 

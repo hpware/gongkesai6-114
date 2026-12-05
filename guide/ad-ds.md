@@ -1,13 +1,13 @@
 # Active Directory 網域服務（第 5 項）
 
-::: info 這一章對應
-第 5 項：建立 AD DS 服務，網域名稱為 `ksvs.edu`；以及第 4 項「所有虛擬機建置於 D:\VMachine」的前置（加入網域）。
+::: info 本章對應
+第 5 項：建立 AD DS 服務，網域名稱為 `ksvs.edu`；以及第 4 項「所有虛擬機建置於 D:\VMachine」的前置作業（加入網域）。
 :::
 
-## 先講順序：DC 先、CA 後
+## 安裝順序：先 DC，後 CA
 
-::: danger 不要先裝 AD CS 角色
-先安裝 AD CS 再升級網域控制站，`Install-ADDSForest` 會失敗並報錯：
+::: danger 不要先安裝 AD CS 角色
+若先安裝 AD CS 再升級網域控制站，`Install-ADDSForest` 會失敗並出現以下錯誤：
 
 ```text
 驗證網域控制站升級的先決條件失敗。已安裝憑證伺服器。
@@ -37,10 +37,10 @@ Uninstall-WindowsFeature -Name ADCS-Cert-Authority -Restart:$false
 1. **伺服器管理員** → **新增角色及功能**（或上方「管理」選單）。
 2. 安裝類型維持 **角色型或功能型安裝** → 下一步。
 3. 伺服器集區確認選取 `Server-01` → 下一步。
-4. 伺服器角色勾選 **Active Directory 網域服務**，並順便勾選 **DHCP 伺服器**、**DNS 伺服器**、**網頁伺服器 (IIS)**。
-5. 跳出提示按 **新增功能**；功能頁不用加選，直接下一步。
+4. 伺服器角色勾選 **Active Directory 網域服務**，並一併勾選 **DHCP 伺服器**、**DNS 伺服器**、**網頁伺服器 (IIS)**。
+5. 跳出提示時按 **新增功能**；「功能」頁不需額外勾選，直接按下一步。
 6. 確認清單包含 AD DS、DHCP、DNS、IIS 後按 **安裝**。
-7. 安裝完成按 **關閉**（此階段不用重開機）。
+7. 安裝完成後按 **關閉**（此階段不需重新開機）。
 
 ![新增角色及功能精靈：開始前頁，按紅框「下一步」](/img/ad-ds-01-wizard-start.png)
 
@@ -71,13 +71,13 @@ Install-WindowsFeature -Name AD-Domain-Services,DNS,DHCP,Web-Server -IncludeMana
 
 ### 圖形介面
 
-1. 伺服器管理員上方點 **旗幟圖示** → **將此伺服器升級為網域控制站**。
+1. 點選伺服器管理員上方的 **旗幟圖示** → **將此伺服器升級為網域控制站**。
 2. 選 **新增新樹系**，根網域名稱填 `ksvs.edu`。
 3. 網域控制站選項：功能等級維持預設，勾選 **DNS 伺服器**、**通用類別目錄 (GC)**，DSRM 密碼填 `Skills@2025`。
 4. DNS 選項出現找不到委派的警告時直接忽略，按 **下一步**。
 5. NetBIOS 名稱自動帶出 `KSVS`。
 6. 路徑維持預設（`C:\Windows\NTDS`、`C:\Windows\SYSVOL`）。
-7. 檢閱選項並通過先決條件檢查後按 **安裝**，完成會自動重開機。
+7. 檢閱選項並通過先決條件檢查後按 **安裝**，完成後系統會自動重新開機。
 
 ![部署設定：改選紅框的「新增樹系」](/img/ads-01-deployment.png)
 
@@ -114,7 +114,7 @@ Install-ADDSForest `
   -Force
 ```
 
-DSRM（目錄服務還原模式）密碼不得空白，題目未規定故使用 `Skills@2025`。重開機後以 `KSVS\Administrator` 登入並確認網域為 `ksvs.edu`：
+DSRM（目錄服務還原模式）密碼不可空白；試題未指定，本指南使用 `Skills@2025`。重開機後以 `KSVS\Administrator` 登入，並確認網域為 `ksvs.edu`：
 
 ```powershell
 Get-ADDomain | Format-List Name, DNSRoot, NetBIOSName
@@ -163,10 +163,10 @@ Add-Computer -DomainName "ksvs.edu" -Credential (Get-Credential) -Restart
 | 錯誤訊息 | 原因 | 處理 |
 | --- | --- | --- |
 | 已安裝憑證伺服器 | 先裝了 AD CS | 移除 AD CS 角色後再升級 |
-| 找不到網路路徑 | DNS 沒指到自己 | 把 LAN 網卡 DNS 設為 `127.0.0.1` |
-| 此電腦的名稱已存在 | 之前升級失敗留下記錄 | **不要**手動刪 `NTDS`／`SYSVOL`，也**不要**改成別的名稱（題目要求 `Server-01`）。先 `Get-ADDomainController -Filter *` 與 ADUC 的 Computers 容器確認是否已有同名物件／已是 DC：是 DC 就走正常降級或修復，是殘留物件就刪掉那個電腦物件後重試 |
+| 找不到網路路徑 | DNS 未指向本機 | 將 LAN 網卡 DNS 設為 `127.0.0.1` |
+| 此電腦的名稱已存在 | 之前升級失敗留下記錄 | **不要**手動刪除 `NTDS`／`SYSVOL`，也**不要**改成其他名稱（試題要求 `Server-01`）。先以 `Get-ADDomainController -Filter *` 與 ADUC 的 Computers 容器確認是否已有同名物件或已成為 DC：若已是 DC 請走正常降級或修復流程，若是殘留物件則刪除該電腦物件後重試 |
 | 升級後無法登入本機帳號 | 網域控制站沒有本機帳號 | 改用 `KSVS\Administrator` 登入 |
-| 加入網域失敗：找不到網域 | 用戶端 DNS 不是 Server-01 | 修正用戶端 DNS |
+| 加入網域失敗：找不到網域 | 用戶端 DNS 未指向 Server-01 | 修正用戶端 DNS 設定 |
 
 ## 對應評分
 

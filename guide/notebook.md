@@ -4,13 +4,13 @@ next: false
 
 # Notebook-01 與 OpenOffice（第 3 項，10 分）
 
-::: info 這一章對應
+::: info 本章對應
 第 3 項：Notebook-01 桌面文字設定，以及 OpenOffice 軟體安裝（僅 Write、Impress），開機時可自動於背景啟動 Write。
 :::
 
 ## 1. 系統與命名
 
-筆記型電腦安裝 **Windows 10 專業版（含）以上**，電腦名稱設為 `Notebook-01`，管理帳號 `Administrator`。
+筆記型電腦安裝 **Windows 10 專業版（含）以上**，電腦名稱設為 `Notebook-01`，管理帳號為 `Administrator`。
 
 | 設定 | 值 |
 | --- | --- |
@@ -37,7 +37,7 @@ Rename-Computer -NewName "Notebook-01" -Force -Restart
 
 ## 2. 網路設定：固定 WAN 位址
 
-附表 A 指定 Notebook-01 使用 WAN 靜態位址 `120.118.1.200/24`（非 DHCP）。加入網域前先設妥 IP、閘道與 DNS（Windows DNS 預設監聽所有介面，在 WAN 側直接指 `120.118.1.1` 即可解析 `ksvs.edu`）：
+附表 A 指定 Notebook-01 使用 WAN 靜態位址 `120.118.1.200/24`（非 DHCP）。加入網域前先設妥 IP、閘道與 DNS（Windows DNS 預設監聽所有介面，在 WAN 側直接指向 `120.118.1.1` 即可解析 `ksvs.edu`）：
 
 ```powershell
 # 無線網卡改名成 WAN（不要寫死 ifIndex）
@@ -79,11 +79,11 @@ Add-Computer -DomainName "ksvs.edu" -Credential (Get-Credential) -Restart
 ### 用小畫家或 WordPad 製作桌布
 
 1. 開啟 **小畫家**，將畫布調整為合適尺寸（如 1024×768）。
-2. 用文字工具輸入四行文字，設為新細明體、72 pt、藍色（也可在 WordPad 打好字設好格式後以 `Win + Shift + S` 截圖貼入小畫家）。
+2. 以文字工具輸入四行文字，設為新細明體、72 pt、藍色（也可先在 WordPad 輸入並設定格式，再以 `Win + Shift + S` 截圖貼入小畫家）。
 3. 存成 `C:\Users\Public\Desktop-Text.png`。
 4. 對圖片按右鍵 → **設成桌面背景**。
 
-若驗收帳號（如 `KSVS\Teacher01`）與設定帳號不同，`HKCU` 設的桌布換帳號後會失效，可用 PowerShell 寫入原則或直接以驗收帳號設定：
+若評分驗收帳號（如 `KSVS\Teacher01`）與設定帳號不同，透過 `HKCU` 設定的桌布在切換帳號後不會套用，可改用 PowerShell 寫入機碼原則，或直接以驗收帳號登入設定：
 
 ```powershell
 $img = "C:\Users\Public\Desktop-Text.png"
@@ -100,7 +100,7 @@ rundll32.exe user32.dll,UpdatePerUserSystemParameters
 
 ## 5. 安裝 OpenOffice
 
-題目限定**僅安裝 Writer 與 Impress**，切勿選「完整安裝」（多裝 Calc、Draw、Base、Math 會扣分）。
+試題限定**僅安裝 Writer 與 Impress**，切勿選擇「完整安裝」（多安裝 Calc、Draw、Base、Math 會扣分）。
 
 1. 執行 OpenOffice 安裝程式。
 2. 選擇安裝類型時選 **自訂**。
@@ -141,11 +141,11 @@ $lnk.Save()
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| 桌面文字不是藍色 | 只改了字型沒改色彩 | 重新設定色彩 `#0000FF` |
-| 字太小 | 用了像素而非 pt | 字級設 72 pt |
-| 多裝了 Calc | 選了完整安裝 | 移除後重裝，選手動選取 |
-| Write 沒自動啟動 | 捷徑放錯資料夾 | 放 `shell:startup`（目前使用者）或 `shell:common startup`（所有使用者） |
-| 無線連不上網域 | DNS 不對 | 確認 DHCP 帶的 DNS 是 Server-01 |
+| 桌面文字不是藍色 | 只改了字型未改色彩 | 重新設定色彩 `#0000FF` |
+| 字太小 | 單位誤選為像素（px）而非 pt | 字級設為 72 pt |
+| 多裝了 Calc | 選了完整安裝 | 移除後重裝，改選自訂安裝 |
+| Write 未自動啟動 | 捷徑放錯資料夾 | 放至 `shell:startup`（目前使用者）或 `shell:common startup`（所有使用者） |
+| 無線連不上網域 | DNS 設定不正確 | 確認 DNS 指向 Server-01 |
 
 ## 對應評分
 

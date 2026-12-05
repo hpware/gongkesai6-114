@@ -1,6 +1,6 @@
-# 登入體驗與開機自動啟動（第 5、8 項）
+# 登入設定、開機自動啟動與 NTP 校時（第 5、8 項）
 
-::: info 這一章對應
+::: info 本章對應
 - 第 8 項：NTP 功能設定，`time.ksvs.edu` 為服務指向，實體機與虛擬機都要與 NTP Server 校時
 - 第 5 項延伸：加入網域之所有設備「關閉初次登入動畫」，並「設定登入自動啟動 Edge 瀏覽器和小算盤」
 :::
@@ -55,7 +55,7 @@ $s2.TargetPath = "C:\Windows\System32\calc.exe"
 $s2.Save()
 ```
 
-### 方法 B：登錄檔 Run（套用所有使用者）
+### 方法 B：登錄檔 Run 機碼（套用至所有使用者）
 
 `HKLM` 會套用到所有使用者；若只想套用單一帳號（如 Administrator），改寫在 `HKCU` 或使用方法 A。
 
@@ -80,7 +80,7 @@ NTP 服務由 **Linux-01** 提供，DNS 將 `time.ksvs.edu` 指向 `120.118.1.10
 
 ### 用戶端：指向 time.ksvs.edu
 
-在 **Server-01、WK-01、Notebook-01** 的 PowerShell 執行（因含 `Restart-Service`，不要貼進 `cmd`）：
+在 **Server-01、WK-01、Notebook-01** 的 PowerShell 執行（因包含 `Restart-Service`，請勿貼進 `cmd`）：
 
 ```powershell
 w32tm /config /manualpeerlist:"time.ksvs.edu,0x8" /syncfromflags:manual /reliable:no /update

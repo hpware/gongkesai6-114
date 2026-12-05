@@ -1,6 +1,6 @@
 # WK-01（Windows 11）
 
-::: info 這一章對應
+::: info 本章對應
 - 第 4 項：VirtualBox 虛擬機 `WK-01`、磁碟 100 GB（C: 70 GB、D: 30 GB）、建置於 `D:\VMachine`
 - 第 5 項：加入 `ksvs.edu`，以 AD 帳號登入
 - 第 7 項：由 DHCP 取得 `192.168.1.190`
@@ -12,7 +12,7 @@
 | --- | --- |
 | 名稱 | `WK-01` |
 | 類型／版本 | Microsoft Windows / Windows 11 (64-bit) |
-| 記憶體 | 4096 MB（宿主機只有 8 GB 時可降為 2048～3072） |
+| 記憶體 | 4096 MB（宿主機僅 8 GB 時可調降為 2048–3072 MB） |
 | 硬碟 | 100 GB |
 | 存放位置 | `D:\VMachine\WK-01\` |
 | 網路 | **僅限主機（Host-Only）**，選 `VirtualBox Host-Only Ethernet Adapter`（LAN 側，向 Server-01 取得 DHCP） |
@@ -26,7 +26,7 @@
 ::: tip EFI、TPM 與 Secure Boot 不是題目要求
 不必為了競賽啟用 EFI、Secure Boot 或 TPM 2.0。實作機是開啟 EFI（未開 Secure Boot）安裝的，以下磁碟分割以此為準。
 
-若安裝程式因硬體檢查擋下，可用下列登錄值繞過（實作機未測過這條路線）：
+若安裝程式因硬體檢查受阻，可用下列登錄值略過（實作機未實測此方式）：
 
 ```text
 HKEY_LOCAL_MACHINE\SYSTEM\Setup\LabConfig
@@ -58,7 +58,7 @@ VirtualBox 請用系統光碟機（`host:<代號>:`）掛載安裝光碟，不�
 
 ![分割完成：100 MB EFI、16 MB MSR、70 GB（System）、29.9 GB（Data）](/img/wk-12-partitions.png)
 
-遠端主控台下 GUI 的尺寸欄若無法正常輸入，按 `Shift + F10` 改用 `diskpart`：
+在遠端主控台下，若 GUI 的「大小」欄位無法正常輸入，按 `Shift + F10` 改用 `diskpart`：
 
 ```cmd
 diskpart
@@ -98,7 +98,7 @@ Set-Volume -DriveLetter D -NewFileSystemLabel "Data"
 
 ![首次開機 OOBE：地區選 United States，接著建立本機帳號](/img/wk-15-oobe.png)
 
-Windows 11 內建 Administrator 預設停用，先設密碼並啟用：
+Windows 11 內建的 Administrator 預設為停用狀態，請先設定密碼並啟用：
 
 ```powershell
 net user Administrator Skills@2025
@@ -116,13 +116,13 @@ Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress
 Get-NetAdapter -InterfaceIndex <上面認出來的 ifIndex> | Rename-NetAdapter -NewName "LAN"
 ```
 
-用 `ipconfig /all` 確認拿到 DHCP 保留位址 `192.168.1.190` 與 DNS `192.168.1.254`（若出現 `169.254.x.x`，先檢查 [DHCP 伺服器](/guide/dhcp)）：
+以 `ipconfig /all` 確認已取得 DHCP 保留位址 `192.168.1.190` 與 DNS `192.168.1.254`（若出現 `169.254.x.x`，請先檢查 [DHCP 伺服器](/guide/dhcp)）：
 
 ```powershell
 ipconfig /all
 ```
 
-務必**先改名 `WK-01` 並重開，再加入網域**（入網後改名容易留下重複電腦物件）。一般可用圖形介面（**設定 → 系統 → 關於 → 進階系統設定 → 電腦名稱 → 變更 → 網域**）或 `Add-Computer`；實作機實際成功的是以系統管理員權限執行的 WMI + UPN 方式：
+務必**先改名為 `WK-01` 並重開機，再加入網域**（加入網域後再改名容易留下重複的電腦物件）。一般可使用圖形介面（**設定 → 系統 → 關於 → 進階系統設定 → 電腦名稱 → 變更 → 網域**）或 `Add-Computer`；實作機實際成功的是以系統管理員權限執行的 WMI 搭配 UPN 方式：
 
 ```powershell
 # 1) 改名後重開
@@ -140,14 +140,14 @@ Restart-Computer
 ![登入畫面：選取「Other user」後下方顯示「Sign in to: KSVS」](/img/wk-29-otheruser-domain.png)
 
 ::: warning 實作機 `Add-Computer` 失敗紀錄
-實作機以 `Add-Computer` 搭配 `KSVS\Administrator` 入網時，先後出現「系統找不到指定的檔案」與「只允許主要網域控制站」（同組密碼於 Server-01 驗證正確），原因未查明；圖形介面入網亦未實測。改採上方 WMI + UPN 指令後成功。
+實作機以 `Add-Computer` 搭配 `KSVS\Administrator` 加入網域時，先後出現「系統找不到指定的檔案」與「只允許主要網域控制站」（同組密碼於 Server-01 驗證正確），原因未查明；圖形介面加入網域亦未實測。改採上方 WMI 搭配 UPN 指令後成功。
 :::
 
 ## 4. 登入驗證
 
 ![客體 ipconfig：IPv4 192.168.1.190、遮罩 255.255.255.0、閘道與 DNS 皆為 192.168.1.254](/img/wk-17-ip-190.png)
 
-![入網修復前的 ipconfig /all（主機名仍為 DESKTOP-AQ36S0A）：介面卡 LAN 啟用 DHCP、IP 192.168.1.190](/img/wk-22-ipconfig-all.png)
+![修復網域連線前的 ipconfig /all（主機名稱仍為 DESKTOP-AQ36S0A）：介面卡 LAN 啟用 DHCP、IP 192.168.1.190](/img/wk-22-ipconfig-all.png)
 
 ![反例：早期保留區 MAC 誤填 08-00-27-bf-c4-5f（WK 實際為 08-00-27-ef-ca-5f），當時排除範圍為 .191–.200](/img/wk-18-dhcp-reservation.png)
 
@@ -189,31 +189,31 @@ Get-ADComputer WK-01 -Properties sAMAccountName,DNSHostName,Enabled,OperatingSys
 ![Server-01 Get-ADUser Teacher01：Enabled True、LockedOut False、位於 OU=Teachers](/img/wk-25-ad-teacher01.png)
 
 ::: warning 遇到「工作站信任關係」錯誤
-若網域登入出現以下訊息，代表 AD 上找不到對應的電腦帳戶（實作機修復前客體名為 `DESKTOP-AQ36S0A`，AD 中物件被 `Set-ADComputer` 手改為 `wk-xx`，`nltest /sc_verify:ksvs.edu` 回報 `1787 0x6fb ERROR_NO_TRUST_SAM_ACCOUNT`）：
+若網域登入出現以下訊息，代表 AD 上找不到對應的電腦帳戶（實作機修復前客體機名稱為 `DESKTOP-AQ36S0A`，AD 中物件遭 `Set-ADComputer` 手動改為 `wk-xx`，`nltest /sc_verify:ksvs.edu` 回報 `1787 0x6fb ERROR_NO_TRUST_SAM_ACCOUNT`）：
 
 ```text
 The security database on the server does not have a computer account for this
 workstation trust relationship.
 ```
 
-修復順序：退出網域 → 刪除 AD 舊電腦物件 → 改名 `WK-01` 並重開 → 重新入網 → 重開。不要使用 `Set-ADComputer` 手改電腦物件。
+修復順序：退出網域 → 刪除 AD 舊電腦物件 → 改名為 `WK-01` 並重開機 → 重新加入網域 → 重開機。請勿使用 `Set-ADComputer` 手動修改電腦物件。
 
 ![實測畫面：紅框顯示 workstation trust relationship 錯誤訊息](/img/wk-23-trust-error.png)
 :::
 
 ## 5. 瀏覽器與小算盤
 
-依 [登入體驗](/guide/logon) 設定關閉首次登入動畫，以及登入自動啟動 Edge（首頁 `https://www.ksvs.edu`）與小算盤。
+依 [登入設定、開機自動啟動與 NTP 校時](/guide/logon) 設定關閉初次登入動畫，以及登入後自動啟動 Edge（首頁 `https://www.ksvs.edu`）與小算盤。
 
 ## 6. 可存取的服務
 
-![WK Edge 開啟 https://www.ksvs.edu（改名與重新入網前拍攝；入網後僅以上方 Invoke-WebRequest 確認回傳 200）：網址列鎖頭正常，顯示競賽四行資訊](/img/wk-24-edge-https.png)
+![WK-01 Edge 開啟 https://www.ksvs.edu（改名與重新加入網域前拍攝；加入網域後僅以上方 Invoke-WebRequest 確認回傳 200）：網址列鎖頭正常，顯示競賽四行資訊](/img/wk-24-edge-https.png)
 
 | 服務 | 測試方式 |
 | --- | --- |
 | DNS | `nslookup www.ksvs.edu` |
 | 網站 | 瀏覽 `https://www.ksvs.edu` |
-| Linux 站台 | 瀏覽 `https://linux.ksvs.edu`（僅 WK-01 可） |
+| Linux 站台 | 瀏覽 `https://linux.ksvs.edu`（僅限 WK-01 存取） |
 | DHCP | `ipconfig /all` 顯示 `.190` |
 | NTP | `w32tm /query /status` |
 | 遠端桌面 | 連 `linux.ksvs.edu:5555` |
@@ -224,15 +224,15 @@ workstation trust relationship.
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
 | 拿不到 `.190` | 保留區 MAC 不符 | 核對 VirtualBox 網路 → 進階 → MAC |
-| 加入網域失敗 | DNS 沒指 Server-01 | 修正 DNS 或 DHCP 選項 006 |
-| `Add-Computer` 回「找不到指定的檔案」或「只允許主要網域控制站」 | 實作機未查明 | 實作機改用 WMI 方法加 UPN 帳號成功（見「加入網域」） |
-| 網域登入回「工作站信任關係」錯誤 | AD 上沒有對應這台電腦的電腦帳戶 | 退網 → 刪舊電腦物件 → 改名 → 重開 → 重新入網 |
-| 開機超慢 | 記憶體不足（宿主機 8 GB） | 降到 2048 MB 並關閉其他 VM |
-| 瀏覽 https 有警告 | 未信任根 CA | `gpupdate /force` 後重開機 |
-| 憑證主體不符 | 憑證 SAN 沒含 `www.ksvs.edu` | 重新簽發憑證 |
+| 加入網域失敗 | DNS 未指向 Server-01 | 修正 DNS 或 DHCP 選項 006 |
+| `Add-Computer` 回傳「找不到指定的檔案」或「只允許主要網域控制站」 | 實作機原因未查明 | 實作機改用 WMI 搭配 UPN 帳號成功（見「加入網域」） |
+| 網域登入回傳「工作站信任關係」錯誤 | AD 上沒有對應此電腦的電腦帳戶 | 退出網域 → 刪除舊電腦物件 → 改名 → 重開機 → 重新加入網域 |
+| 開機很慢 | 記憶體不足（宿主機 8 GB） | 調降至 2048 MB 並關閉其他虛擬機 |
+| 瀏覽 HTTPS 出現警告 | 尚未信任根 CA | 執行 `gpupdate /force` 後重開機 |
+| 憑證主體不符 | 憑證 SAN 未包含 `www.ksvs.edu` | 重新簽發憑證 |
 
 ::: tip 8 GB 宿主機的記憶體分配
-安裝階段可先裝完一台關機再裝另一台（各配 2 GB）；但最後整體驗證時兩台須同時開機（WK 要連 Linux 的 HTTPS 與 NTP），屆時關閉宿主機上其他程式。
+安裝階段可先裝完一台關機後再裝另一台（各配置 2 GB）；最後整體驗證時兩台須同時開機（WK-01 需連線至 Linux-01 的 HTTPS 與 NTP），屆時請關閉宿主機上的其他程式。
 :::
 
 ## 對應評分
