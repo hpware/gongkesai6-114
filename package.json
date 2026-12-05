@@ -1,0 +1,14 @@
+{
+  "name": "gongkesai-114-server-guide",
+  "version": "1.0.0",
+  "private": true,
+  "description": "114 學年度全國高級中等學校工業類科學生技藝競賽 電腦修護職種 第一站 伺服器實作指南",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "devDependencies": {
+    "vitepress": "^1.6.4"
+  }
+}

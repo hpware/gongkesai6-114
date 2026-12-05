@@ -1,0 +1,166 @@
+# 安裝 Windows Server 2022（第 4 項，10 分）
+
+::: info 這一章對應
+第 4 項「實體機名稱 Server-01 及硬碟容量」的前半段：安裝 Windows Server 2022、系統磁碟 150 GB、其餘容量給 D:。
+:::
+
+## 安裝前的決定
+
+| 項目 | 選擇 | 理由 |
+| --- | --- | --- |
+| 版本 | Windows Server 2022 Standard（桌面體驗） | 需圖形介面安裝 VirtualBox、Edge 與 IIS 管理工具 |
+| 語言 | 中文（繁體） | 題目為繁體中文情境 |
+| 分割 | C: 150 GB、D: 其餘 | 題目明訂 |
+| 產品金鑰 | 可先略過 | 略過仍可完成安裝；現場有金鑰再輸入 |
+
+::: danger 不要選「Server Core」
+清單第一項「Windows Server 2022 Standard」（無「桌面體驗」字樣）是只有命令列的 Server Core，選錯就得重裝。
+:::
+
+## 步驟
+
+### 1. 光碟開機
+
+將安裝光碟（或 ISO）設為第一開機裝置（實體 PC 進 BIOS／UEFI 常見按鍵為 `F12`、`F11` 或 `Del`）。畫面出現 `Press any key to boot from CD or DVD...` 時立刻按任意鍵。
+
+這個提示只停留 3～5 秒，錯過就會直接開進舊系統；若一直跳回舊系統，先把開機順序改成僅光碟機，重開後連按空白鍵。
+
+### 2. 語言與輸入設定
+
+![語言與輸入設定：維持繁體中文與微軟注音](/img/install-01-language.png)
+
+維持預設值（語言：中文（繁體）、時間與貨幣格式：中文（繁體，台灣）、鍵盤或輸入法：微軟注音），按 **下一步(N)**。
+
+### 3. 立即安裝
+
+![安裝程式首頁：畫面中央為「立即安裝」](/img/install-02-install-now.png)
+
+按 **立即安裝**。左下角的「修復您的電腦(R)」不要點。
+
+### 4. 產品金鑰
+
+![產品金鑰頁：左下角為「我沒有產品金鑰」](/img/install-03-product-key.png)
+
+有金鑰直接輸入後按 **下一步**；沒有就按 **我沒有產品金鑰(I)**。
+
+### 5. 選擇作業系統版本
+
+![版本清單：紅框為第二列「Standard（桌面體驗）」](/img/install-04-edition.png)
+
+選 **Windows Server 2022 Standard (桌面體驗)**，按 **下一步(N)**。
+
+### 6. 授權條款
+
+![授權條款頁：紅框為「我接受」勾選框](/img/install-05-license.png)
+
+勾選 **我接受 Microsoft 軟體授權條款(A)**，再按 **下一步(N)**。
+
+### 7. 安裝類型
+
+![安裝類型：紅框為「自訂」](/img/install-06-install-type.png)
+
+選 **自訂(C)：僅安裝 Microsoft 伺服器作業系統（進階）**，不要選「升級」。
+
+### 8. 磁碟分割
+
+::: danger 刪除分割會直接清空資料且無法復原
+動手前先確認「磁碟機 0」的容量（例如 512 GB）就是要重裝的硬碟，不要誤動其他磁碟。全新重裝可整顆清空；若為 UEFI 機器且只需重裝系統，保留「EFI 系統分割」與「修復分割」，僅刪「主要」分割即可。
+:::
+
+![磁碟機 0 顯示 512 GB 未配置空間，紅框為「新增」](/img/install-07-disk-empty.png)
+
+先建 C: 150 GB，再把剩餘空間建為 D:。
+
+::: warning 遠端主控台建議改用 diskpart
+實測在 VNC／遠端主控台環境下，GUI 的「大小」欄位可能無法全選或退格（容易輸入成 `81536006` 等錯誤數值）。若遇到輸入異常，請直接用下方 `diskpart` 流程。
+:::
+
+**建議流程：用 diskpart 一次切好（`Shift + F10`）**
+
+```cmd
+diskpart
+list disk
+select disk 0
+detail disk        ← 再確認一次容量／型號，選錯磁碟就沒救了
+clean
+create partition primary size=153600
+format quick fs=ntfs label=System
+assign letter=C
+create partition primary
+format quick fs=ntfs label=VMachine
+assign letter=D
+exit
+```
+
+`clean` 會清空整顆磁碟，執行前務必看清楚 `detail disk`；若硬碟上還有要保留的資料，改用下方 GUI 流程。切完關閉命令視窗、按 **重新整理**，選取 C: 按 **下一步**。（`diskpart` 手動分割不會產生 100 MB 的「系統保留」分割，不影響開機與評分。）
+
+**GUI 流程（鍵盤操作正常時）**
+
+1. 選取「磁碟機 0 未配置的空間」，按 **新增(E)**。
+2. 在「大小(S)」輸入 `153600`（MB），按 **套用(E)**。
+3. 跳出「Windows 可能為系統磁碟建立其他的磁碟分割」時按 **確定**。
+4. 點選剩下的「未配置的空間」，按 **新增(E)**。
+5. 大小維持預設（全部剩餘），按 **套用(E)**。
+
+![新增磁碟區：紅框為「大小」欄位](/img/install-08-size-dialog.png)
+
+![大小欄填入 153600 MB，右側紅框為「套用」](/img/install-09-size-150gb.png)
+
+![C: 建立完成，紅框為剩餘的「未配置的空間」](/img/install-10-c-created.png)
+
+![分割完成：紅框為 362 GB 資料分割，安裝時改選上方 149.9 GB 分割](/img/install-11-partitions-done.png)
+
+- 單位為 MB，150 GB = `153600`（填 `150000` 會少約 3 GB）；裝完在 Windows 中顯示約 149.9 GB 屬正常的 GiB 換算差異。
+- 若為 UEFI／GPT 機器，安裝程式會自動建立修復分割、EFI 系統分割與 MSR，不要刪除 EFI 分割，一樣先切 150 GB 給 C:、剩餘給 D: 即可。
+
+### 9. 開始安裝
+
+選取 **149.9 GB 的分割（磁碟分割 2）**，按 **下一步**。
+
+![安裝進度：複製檔案與安裝功能](/img/install-12-installing.png)
+
+安裝過程會自動複製檔案、安裝功能並重開機數次。網路儲存或傳統硬碟在「複製 Windows 檔案」階段可能停十幾分鐘，切勿中斷或手動重開機。
+
+### 10. 設定 Administrator 密碼
+
+進入「自訂設定」後，在「密碼」與「重新輸入密碼」兩欄輸入 `Skills@2025`（注意 S 大寫與 `@`），按 **完成(F)**。
+
+```text
+Skills@2025
+```
+
+![自訂設定：紅框為 Administrator 密碼欄](/img/install-13-admin-password.png)
+
+![兩欄密碼輸入完成後按右下角「完成」](/img/install-14-admin-password-filled.png)
+
+### 11. 登入
+
+按 `Ctrl + Alt + Delete`（虛擬機中可能為 `Ctrl + Alt + Insert`），以 `Skills@2025` 登入。初次登入會自動開啟伺服器管理員。
+
+![鎖定畫面：紅框提示按 Ctrl + Alt + Delete 解鎖](/img/install-15-ctrl-alt-del.jpg)
+
+![登入畫面：確認為 Administrator，紅框輸入密碼](/img/install-16-logon.jpg)
+
+![初次登入桌面，右下角可確認日期與時間](/img/install-17-desktop.jpg)
+
+## 安裝完成後先做三件事
+
+1. 確認版本：執行 `winver`，應為 Windows Server 2022。
+2. 確認磁碟：開啟「本機」，C: 約 150 GB、D: 約 362 GB。
+3. 改電腦名稱：前往下一章 [主機命名、磁碟與網路](/guide/system-basics)，務必在升級網域控制站前完成。
+
+## 疑難排解
+
+| 現象 | 原因與處理 |
+| --- | --- |
+| 找不到任何磁碟機 | 缺少儲存控制器驅動（例如 VirtIO、RAID 卡）。按 **載入驅動程式(L)** 載入廠商驅動；實體機多為 Intel RST 或 RAID 驅動 |
+| 安裝到一半藍屏 | 記憶體或磁碟有問題；先重開再試一次，仍失敗就換硬碟 |
+| 重開機後又回到安裝畫面 | 光碟沒拿出來、開機順序仍是光碟優先。取出光碟或調整順序 |
+| 一直跑回舊系統 | 錯過「Press any key」那 3 秒。把開機裝置改成只有光碟機再試 |
+| 鍵盤輸入變成注音 | 按 `Shift` 切換中／英，或到設定把預設輸入法改成英文 |
+| 密碼一直不對 | 確認大小寫與 `@`；`Shift` 沒按到會打成 `2` |
+
+## 對應評分
+
+> **第 4 項｜實體機名稱 Server-01 及硬碟容量｜10 分**
+> 安裝完成、容量正確、標籤正確，並完成虛擬機建置。
