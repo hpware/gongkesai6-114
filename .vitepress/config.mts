@@ -34,8 +34,7 @@ export default defineConfig({
     outline: { level: [2, 3], label: '本頁目錄' },
     nav: [
       { text: '首頁', link: '/' },
-      { text: '開始閱讀', link: '/guide/install' },
-      { text: '問題回報', link: '/guide/contact' }
+      { text: '開始閱讀', link: '/guide/install' }
     ],
     sidebar: [
       {
@@ -62,7 +61,7 @@ export default defineConfig({
         ]
       },
       {
-        text: '其他',
+        text: '有問題歡迎問我',
         items: [
           { text: 'edu@yuanhau.com', link: 'mailto:edu@yuanhau.com', target: '_self' }
         ]
