@@ -4,6 +4,8 @@
 
 線上閱讀：<https://github.yuanhau.com/gongkesai-114/>
 
+> 本網站（包含全部內容）由 AI 代理生成。非 AI 生成的版本請看舊版（Windows Server 2019）：<https://gs06.edu.yhw.tw>
+
 ## 本站範圍
 
 - ✅ 第一站：硬體拆裝、網路佈線、Windows Server 2022、AD DS、DNS、DHCP、AD CS、IIS、帳號與 RemoveID.ps1、NTP、遠端桌面、Linux-XX、WK-XX、Notebook-XX

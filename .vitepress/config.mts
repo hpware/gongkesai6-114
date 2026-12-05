@@ -31,22 +31,10 @@ export default defineConfig({
     outline: { level: [2, 3], label: '本頁章節' },
     nav: [
       { text: '首頁', link: '/' },
-      { text: '開始閱讀', link: '/guide/overview' },
-      { text: '評分對照', link: '/guide/checklist' },
-      { text: '疑難排解', link: '/guide/troubleshooting' },
+      { text: '開始閱讀', link: '/guide/install' },
       { text: '問題回報', link: '/guide/contact' }
     ],
     sidebar: [
-      {
-        text: '賽前準備',
-        items: [
-          { text: '賽制與評分總覽', link: '/guide/overview' },
-          { text: '驗證現況與證據範圍', link: '/guide/status' },
-          { text: '材料、環境與變數對照', link: '/guide/environment' },
-          { text: '硬體拆裝與桌面排列', link: '/guide/hardware' },
-          { text: '網路架構與跳線製作', link: '/guide/network' }
-        ]
-      },
       {
         text: 'Windows Server 2022',
         items: [
@@ -71,21 +59,13 @@ export default defineConfig({
         ]
       },
       {
-        text: '交卷前',
-        items: [
-          { text: '評分項目逐項自檢', link: '/guide/checklist' },
-          { text: '常見錯誤與排解', link: '/guide/troubleshooting' },
-          { text: '時間分配建議', link: '/guide/timeline' }
-        ]
-      },
-      {
         text: '其他',
         items: [
           { text: 'edu@yuanhau.com', link: 'mailto:edu@yuanhau.com', target: '_self' }
         ]
       }
     ],
-    socialLinks: [],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/hpware/gongkesai-114' }],
     footer: {
       message: '本指南依 114 學年度公告試題整理，僅供教學與練習參考。',
       copyright: '內容以官方試題為準'

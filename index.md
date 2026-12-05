@@ -7,14 +7,11 @@ hero:
   tagline: 114 學年度全國高級中等學校工業類科學生技藝競賽 06 電腦修護職種。從拆裝、配線到網域、憑證、網站與虛擬機，一站一站照著做。
   actions:
     - theme: brand
-      text: 從賽制開始
-      link: /guide/overview
-    - theme: alt
-      text: 直接看安裝步驟
+      text: 開始安裝
       link: /guide/install
     - theme: alt
-      text: 評分對照表
-      link: /guide/checklist
+      text: GitHub 原始碼
+      link: https://github.com/hpware/gongkesai-114
 
 features:
   - title: 安裝不再卡關
@@ -37,10 +34,6 @@ features:
     details: VirtualBox 上的 Fedora 與 Windows 11、Notebook 的 OpenOffice 與桌面設定，含網路與遠端桌面。
     link: /guide/linux
     linkText: 設定用戶端
-  - title: 交卷前自檢
-    details: 依評分項目逐條核對，附上常見錯誤的成因與修正方式，把握最後十分鐘。
-    link: /guide/checklist
-    linkText: 開始自檢
 ---
 
 <div class="station-grid">
@@ -60,10 +53,8 @@ features:
 
 | 你的狀況 | 建議起點 |
 | --- | --- |
-| 第一次接觸這個職種 | [賽制與評分總覽](/guide/overview) → [安裝作業系統](/guide/install) |
+| 第一次接觸這個職種 | [安裝作業系統](/guide/install) |
 | 已會安裝，想補網域與憑證 | [Active Directory 網域服務](/guide/ad-ds) |
-| 練習時某項一直拿不到分 | [常見錯誤與排解](/guide/troubleshooting) |
-| 考前最後複習 | [評分項目逐項自檢](/guide/checklist) |
 
 ::: tip 關於「01」
 試題中的 `XX` 代表兩位數崗位號碼，本站一律以 01 示範（`Server-01`、`192.168.1.254`、`120.118.1.1`）。

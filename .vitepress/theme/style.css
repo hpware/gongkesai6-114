@@ -187,3 +187,10 @@
 .VPSidebar .vp-external-link-icon::after {
   display: none !important;
 }
+
+/* 首頁的 AI 生成聲明對齊內容寬度 */
+.ai-notice-home {
+  max-width: 1152px;
+  margin: 1.2rem auto 0;
+  padding: 0 24px;
+}
