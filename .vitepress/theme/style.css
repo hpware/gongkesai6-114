@@ -194,3 +194,33 @@
   margin: 1.2rem auto 0;
   padding: 0 24px;
 }
+
+/* 首頁三顆按鈕排成一列（放不下時自動換行） */
+.VPHero .main {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  align-items: flex-start;
+  column-gap: 12px;
+}
+
+/* 以兩個整列寬的換行元素，讓標題、說明、按鈕各自成列（標題與說明有自己的 max-width） */
+.VPHero .main::before,
+.VPHero .main::after {
+  content: '';
+  flex: 0 0 100%;
+  order: 1;
+}
+
+.VPHero .main::after {
+  order: 3;
+}
+
+.VPHero .main > .tagline {
+  order: 2;
+}
+
+.VPHero .main > .actions,
+.VPHero .main > .ai-prompt {
+  order: 4;
+}

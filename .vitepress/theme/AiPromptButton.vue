@@ -46,19 +46,19 @@ async function copyPrompt() {
 </script>
 
 <template>
-  <div class="ai-prompt">
-    <button type="button" class="ai-prompt__button" @click="copyPrompt">
-      讓 AI 帶你看懂（複製提示詞）
-    </button>
-    <!-- 狀態區塊常駐，螢幕閱讀器才會讀出之後填入的文字 -->
-    <p class="ai-prompt__status" role="status">
-      <template v-if="state === 'copied'">
-        已複製。貼到你使用的 AI 對話中送出即可。
-      </template>
-      <template v-else-if="state === 'manual'">
-        無法自動複製。請手動複製下方文字框的提示詞。
-      </template>
-    </p>
+  <div class="ai-prompt" :class="{ 'ai-prompt--manual': state === 'manual' }">
+    <div class="ai-prompt__row">
+      <button type="button" class="ai-prompt__button" @click="copyPrompt">
+        複製 AI 家教提示詞
+      </button>
+      <!-- 狀態區塊常駐，螢幕閱讀器才會讀出之後填入的文字 -->
+      <p class="ai-prompt__status" role="status">
+        <template v-if="state === 'copied'">已複製，貼給你的 AI 即可。</template>
+        <template v-else-if="state === 'manual'">
+          無法自動複製。請手動複製下方文字框的提示詞。
+        </template>
+      </p>
+    </div>
     <textarea
       v-if="state === 'manual'"
       ref="box"
@@ -72,35 +72,43 @@ async function copyPrompt() {
 </template>
 
 <style scoped>
+/* 與首頁的 .actions 排在同一列；間距比照 VPHero 的 6px 內縮 */
 .ai-prompt {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 0.75rem;
-  margin: 1rem 0 0;
+  margin: -6px;
+  padding: 30px 6px 6px;
 }
 
-@media (max-width: 959px) {
+/* .actions 在寬螢幕的 padding-top 是 32px */
+@media (min-width: 640px) {
   .ai-prompt {
-    justify-content: center;
+    padding-top: 38px;
   }
 }
 
+.ai-prompt__row {
+  position: relative;
+}
+
+/* 與 VPButton（medium、alt）相同的外觀 */
 .ai-prompt__button {
-  padding: 0.35rem 0.8rem;
-  border: 1px solid var(--vp-c-border);
-  border-radius: 8px;
-  background: var(--vp-c-bg-alt);
-  color: var(--vp-c-brand-1);
-  font-size: 0.86rem;
+  display: inline-block;
+  border: 1px solid var(--vp-button-alt-border);
+  border-radius: 20px;
+  padding: 0 20px;
+  line-height: 38px;
+  font-size: 14px;
   font-weight: 600;
+  white-space: nowrap;
+  color: var(--vp-button-alt-text);
+  background: var(--vp-button-alt-bg);
   cursor: pointer;
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  transition: color 0.25s, border-color 0.25s, background-color 0.25s;
 }
 
 .ai-prompt__button:hover {
-  border-color: var(--vp-c-brand-2);
-  background: var(--vp-c-brand-soft);
+  border-color: var(--vp-button-alt-hover-border);
+  color: var(--vp-button-alt-hover-text);
+  background: var(--vp-button-alt-hover-bg);
 }
 
 .ai-prompt__button:focus-visible,
@@ -109,16 +117,31 @@ async function copyPrompt() {
   outline-offset: 2px;
 }
 
+/* 浮在按鈕下方，出現時按鈕不會移位 */
 .ai-prompt__status {
-  margin: 0;
+  position: absolute;
+  top: 100%;
+  left: 12px;
+  margin: 4px 0 0;
+  white-space: nowrap;
   color: var(--vp-c-text-2);
-  font-size: 0.85rem;
+  font-size: 13px;
   line-height: 1.6;
+}
+
+.ai-prompt--manual {
+  flex: 0 0 100%;
+}
+
+.ai-prompt--manual .ai-prompt__status {
+  position: static;
+  white-space: normal;
 }
 
 .ai-prompt__box {
   box-sizing: border-box;
   width: 100%;
+  margin-top: 8px;
   padding: 0.55rem 0.65rem;
   border: 1px solid var(--vp-c-border);
   border-radius: 8px;
@@ -127,6 +150,13 @@ async function copyPrompt() {
   font-family: inherit;
   font-size: 0.9rem;
   line-height: 1.6;
+  text-align: left;
   resize: vertical;
+}
+
+@media (max-width: 639px) {
+  .ai-prompt {
+    padding-top: 18px;
+  }
 }
 </style>
