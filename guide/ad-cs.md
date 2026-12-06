@@ -28,13 +28,11 @@
 Install-WindowsFeature -Name ADCS-Cert-Authority,ADCS-Web-Enrollment -IncludeManagementTools
 ```
 
-實測只安裝「憑證授權單位網頁註冊」角色服務不會自動建立 `/certsrv`，須再執行以下指令設定：
+::: warning 這裡只安裝角色；`/certsrv` 要等 CA 設定好之後再設定
+`Install-AdcsWebEnrollment` 必須在 **CA 已經設定完成之後**（下一節）才能執行。完成 CA 之前就執行，會回報 `0x8007139F`（`ERROR_INVALID_STATE`），而且之後再執行會一直回報「已安裝憑證授權單位網頁註冊角色」，`/certsrv` 卻是 HTTP 404。做法與補救見下一節的「設定網頁註冊」。
+:::
 
-```powershell
-Install-AdcsWebEnrollment -Force
-```
-
-`/certsrv` 會建立在 Default Web Site 下（`http://Server-01/certsrv`），而非獨立站台。因 Default Web Site 僅開啟 http:80、`www` 站台則以 SNI 綁定 443，連線時須使用 `http`（`https://192.168.1.254/certsrv` 無法連線）。
+設定好之後，`/certsrv` 會在 Default Web Site 下（`http://Server-01/certsrv`），而非獨立站台。因 Default Web Site 僅開啟 http:80、`www` 站台則以 SNI 綁定 443，連線時須使用 `http`（`https://192.168.1.254/certsrv` 無法連線）。
 
 ## 2. 設定企業根 CA
 
@@ -95,6 +93,33 @@ Get-Service CertSvc
 Get-CACrlDistributionPoint
 certutil -ping
 ```
+
+### 設定網頁註冊（`/certsrv`）
+
+CA 設定完成後再執行：
+
+```powershell
+Install-AdcsWebEnrollment -Force
+```
+
+驗證：未登入時 `/certsrv` 應回應 **401**（需要 Windows 驗證，代表頁面存在）；回應 404 代表沒建立起來。
+
+```powershell
+curl.exe -s -I http://localhost/certsrv/ | select -first 1
+```
+
+::: danger 如果之前在 CA 設定好之前就執行過，要先解除再重來
+這樣做過之後，直接再執行 `Install-AdcsWebEnrollment` 不會有效（回報已安裝），`/certsrv` 維持 404。實測的補救方式：
+
+```powershell
+Uninstall-AdcsWebEnrollment -Force
+Install-AdcsWebEnrollment -Force
+```
+
+兩個指令都回傳 `ErrorId 0` 後，`/certsrv` 由 404 變成 401。
+
+這個補救在 Server-01 上實測成功；「CA 設定完成後第一次就執行」的順序沒有另外從頭實測。
+:::
 
 ## 3. 讓網域電腦自動信任根憑證
 

@@ -40,6 +40,13 @@ Restart-Computer -Force
 
 C: 不會自動命名為 `System`，D: 也可能尚未格式化而顯示為 RAW。標籤請依試題規定輸入 `VMachine`（V、M 大寫），大小寫不符可能被扣分。
 
+::: tip 用 diskpart 安裝時，標籤與格式都已經做好
+若安裝章採用 **diskpart 流程**（`format quick fs=ntfs label=System` /
+`label=VMachine`），全新系統的 C: 已標示 `System`、D: 已是 NTFS `VMachine`，
+本節只要開啟磁碟管理**核對**即可，不需要再改名或格式化。下面「D: 為 RAW」
+與格式化步驟只適用於 **GUI 新增** 建立的磁碟分割。
+:::
+
 ![磁碟管理：C: 為 149 GB NTFS，紅框的 D: 為 362 GB RAW](/img/system-basics-07-diskmgmt.png)
 
 ### 圖形介面
@@ -95,9 +102,19 @@ Server-01 的兩張網卡皆須依規定重新命名並設定 IP：
 
 ::: danger 請先安裝 VirtualBox，再進行本節
 Host-Only 網卡與 `VBoxManage.exe` 由 VirtualBox 提供。尚未安裝時，請先完成 [VirtualBox 建置虛擬機](/guide/virtualbox) 的安裝步驟（含 VC++ 2019 x64）再回來。
+
+**全新安裝的 Server-01 預設只有一張網卡**（實測為 `Intel(R) 82574L`），
+`Get-NetAdapter` 不會出現 Host-Only；沒有虛擬機需求的機器（實體競賽機）則兩張都是實體網卡，不需要做 Host-Only 這一步。
 :::
 
 每次執行 `hostonlyif create` 都會新增一張網卡（如 `Adapter #2`），先用 `list` 確認尚未建立再執行；若已重複建立，以 `hostonlyif remove` 刪除多餘網卡：
+
+::: tip VirtualBox 7.2 安裝後通常已經有一張，不用再 create
+實測 VirtualBox 7.2.22 安裝完成後 `list hostonlyifs` 已有
+`VirtualBox Host-Only Ethernet Adapter`（IP `192.168.56.1`、**DHCP 已停用**、
+Status Up）。這種情況**不要再跑 `hostonlyif create`**，直接改名與改 IP 即可；
+`dhcpserver modify ... --disable` 也不需要。真的要建立時才執行下方 `create`。
+:::
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
@@ -149,7 +166,13 @@ Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' |
 
 ![hostonlyifs、Get-NetAdapter ifIndex 與 LAN 位址對照](/img/system-basics-14-ifindex.png)
 
-請勿猜測 `-InterfaceIndex` 編號：每台機器、每次重裝的索引值都可能不同（實測同一台重裝兩次，Host-Only 分別為 `2` 與 `11`，寫錯如 `7` 會回報「找不到內容『InterfaceIndex』等於『7』」），建議一律以 `InterfaceDescription` 或 `-Name` 比對。
+請勿猜測 `-InterfaceIndex` 編號：每台機器、每次重裝的索引值都可能不同（實測同一台重裝兩次，Host-Only 分別為 `2` 與 `11`；**另一次全新安裝第一次就是 `11`，而 WAN 是 `4`**），寫錯如 `7` 會回報「找不到內容『InterfaceIndex』等於『7』」，建議一律以 `InterfaceDescription` 或 `-Name` 比對。
+
+::: tip 改名後 `Name` 才變 `LAN`／`WAN`
+尚未改名時，`Get-NetAdapter` 的 `Name` 欄顯示的是 Windows 預設名稱（如
+`乙太網路`），Host-Only 的字樣只出現在 `InterfaceDescription`。用
+`InterfaceDescription -like '*Host-Only*'` 才抓得到；用 `-Name` 會抓不到。
+:::
 
 ```powershell
 # 位址：LAN 已由 VBoxManage 設好，先確認；WAN 這張實體網卡才是這裡要填的

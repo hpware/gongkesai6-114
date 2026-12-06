@@ -217,7 +217,7 @@ EOF
 
 #### 方式一：向 `KSVS-Root-CA` 申請（正式評分用，建議）
 
-先於 Server-01 完成 `ADCS-Web-Enrollment` 安裝與 `Install-AdcsWebEnrollment -Force`（見 [AD CS 章](/guide/ad-cs#_1-安裝憑證服務)），即可直接在 Fedora 透過 `http://192.168.1.254/certsrv` 申請與下載。
+先於 Server-01 完成 `ADCS-Web-Enrollment` 安裝與 `Install-AdcsWebEnrollment -Force`（見 [AD CS 章](/guide/ad-cs#設定網頁註冊-certsrv)），即可直接在 Fedora 透過 `http://192.168.1.254/certsrv` 申請與下載。
 
 **步驟 1：在 Linux 產生含 SAN 的私鑰與 CSR**
 

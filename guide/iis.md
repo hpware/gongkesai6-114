@@ -86,17 +86,31 @@ New-WebBinding -Name "www" -Protocol https -Port 443 `
                -HostHeader "www.ksvs.edu" -SslFlags 1
 
 $c = Get-ChildItem Cert:\LocalMachine\My |
-       Where-Object { $_.Subject -like "*www.ksvs.edu*" } | Select-Object -First 1
+       Where-Object Subject -like "*www.ksvs.edu*" | Select-Object -First 1
 
 # 實測：`$c | New-Item IIS:\SslBindings\...` 完全沒有作用（路徑不存在），
 # 要用 WebBinding 的 AddSslCertificate 才會真的綁上去
 $b = Get-WebBinding -Name "www" -Protocol https
 $b.AddSslCertificate($c.Thumbprint, "my")
 
-# 移除 -Port 443 自動產生的 http 繫結，否則站台起不來（0x800700B7）
-Remove-WebBinding -Name "www" -Protocol http -Port 443 -HostHeader "www.ksvs.edu"
+# 實測 -Port 443 不會產生 http 繫結，這行通常沒東西可刪；
+# 若你的版本真的產生了 http:443 繫結（0x800700B7 衝突），才需要執行
+Remove-WebBinding -Name "www" -Protocol http -Port 443 -HostHeader "www.ksvs.edu" -ErrorAction SilentlyContinue
 Start-Website -Name "www"
 ```
+
+::: danger 站台停在 Stopped 的真正原因通常是「還沒綁 SSL 憑證」
+實測 `New-Website ... -Port 443` 只會建立 **https** 繫結，並**不會**產生
+http:443 的繫結，所以上面那行 `Remove-WebBinding` 沒有東西可刪。站台起不來、
+`Start-Website` 回報 `0x800700B7` 時，請先確認憑證真的綁上了：
+
+```powershell
+netsh http show sslcert hostnameport=www.ksvs.edu:443
+```
+
+若顯示「系統找不到指定的檔案」，表示 `$b.AddSslCertificate(...)` 那一步沒成功
+（常見原因是 `$c` 沒抓到憑證）。補綁完成後再 `Start-Website -Name "www"` 即可，通常不需要刪任何繫結。
+:::
 
 ## 4. 確認繫結
 

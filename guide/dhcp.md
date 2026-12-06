@@ -18,8 +18,13 @@
 
 依 Microsoft 文件 [Add-DhcpServerv4ExclusionRange](https://learn.microsoft.com/en-us/powershell/module/dhcpserver/add-dhcpserverv4exclusionrange) 說明（"A reservation that falls into an exclusion range will still work."），排除只會擋自動發放，不影響指定 MAC 的保留區。
 
-::: warning 實作機驗證的是排除 `.191`–`.200`
-本章指令依題目排除 190–200，但該組合尚未在本指南實機驗證。實作機目前排除的是 191–200，下方截圖與租用紀錄皆為該設定。（早先「排除 190 就發不出 `.190`」的紀錄不可採信，當時保留區的 MAC 也打錯了。）
+::: warning 實作機原先排除 `.191`–`.200`，本版已補驗 190–200
+本章指令依題目排除 190–200。此組合已在全新重裝的 Server-01 上實測：
+`Add-DhcpServerv4ExclusionRange -StartRange 192.168.1.190 -EndRange
+192.168.1.200` 會被接受，之後在 `.190` 建立保留區也**成功**，
+`Get-DhcpServerv4ScopeStatistics` 顯示 **Free = 30、Reserved = 1**，
+`Get-DhcpServerv4FreeIPAddress` 回傳 `192.168.1.160`。也就是一般用戶端實際拿到
+160–189，`.190` 留給保留區。
 :::
 
 若 WK-01 沒拿到 `.190`，依下表逐項排查：
@@ -90,7 +95,7 @@ Set-DhcpServerv4OptionValue -ScopeId 192.168.1.0 `
 
 查詢排除範圍時一定要帶 `-ScopeId 192.168.1.0`。
 
-![實作機輸出：排除範圍為 192.168.1.191–192.168.1.200（與上方指令不同，見前段說明）](/img/dhcp-06-exclusion-range.png)
+![實測輸出：排除範圍為 192.168.1.190–192.168.1.200，與上方指令一致](/img/dhcp-06-exclusion-range.png)
 
 ## 3. 為 WK-01 建立保留區
 

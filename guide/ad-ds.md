@@ -103,6 +103,12 @@ Install-WindowsFeature -Name AD-Domain-Services,DNS,DHCP,Web-Server -IncludeMana
 
 ![升級完成後的伺服器管理員：左側顯示 AD DS、DHCP、DNS、IIS，紅框角色數為 5](/img/ads-13-desktop.png)
 
+::: tip 剛重開機時可能顯示「角色: 0」
+實測升級完成、登入後的頭 1–2 分鐘，儀表板可能還顯示「角色: 0」且左側沒有
+AD DS／DHCP／DNS／IIS，稍後會自己恢復成「角色總計 5」。這是 AD DS 服務
+正在啟動，不是升級失敗；等一會兒或重新整理即可。
+:::
+
 ### PowerShell
 
 ```powershell
@@ -120,6 +126,12 @@ DSRM（目錄服務還原模式）密碼不可空白；試題未指定，本指�
 Get-ADDomain | Format-List Name, DNSRoot, NetBIOSName
 Get-ADForest | Format-List Name, RootDomain
 ```
+
+::: tip 主機名會顯示成全大寫 `SERVER-01`
+`Rename-Computer -NewName "Server-01"` 寫入後，AD 與伺服器管理員一律顯示
+`SERVER-01`（NetBIOS 會轉大寫），只有 `hostname` 指令可能仍印出你輸入的大小寫。
+兩者是同一個名稱，不必改名。`Get-ADDomain.Name` 則是全小寫 `ksvs`，屬正常。
+:::
 
 ## 3. 確認 DNS 與 SRV 記錄
 
