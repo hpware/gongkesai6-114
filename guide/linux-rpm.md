@@ -61,7 +61,8 @@ uname -m                     # 應為 x86_64
 
 ::: warning 本節未實測
 共用資料夾的圖形介面與實際掛載結果本章未實機驗證。以下步驟已依 Fedora 43 套件庫核對過 `vboxsf` 的來源與群組，但**掛載是否成功請以自己機器為準**。
-:::
+
+本節的共用資料夾掛載尚未驗證：測試時 Fedora 客體沒有開機到桌面（見 [Linux-01 章](/guide/linux) 的媒體檢查說明），`mount -t vboxsf` 沒有機會執行。「Fedora Workstation 預設已含 `virtualbox-guest-additions`」也只是依套件庫核對，請先跑 `rpm -q virtualbox-guest-additions`；沒裝就用上一行的 `sudo dnf install` 補裝。
 
 做法是讓 Fedora 客體直接看到 Windows 上的一個資料夾。套件下載後就落在 Windows 磁碟裡，關機也不會消失。
 
@@ -91,7 +92,7 @@ C:\Users\<你的使用者>\Downloads\rpm-repo
 
 ### 2.3 Fedora 客體：掛載共用資料夾
 
-Fedora 43 Workstation 預設套件群組已包含 `virtualbox-guest-additions`（依 Fedora 套件庫核對，未在虛擬機上確認），掛載所需的核心模組也已內建。開啟終端機：
+Fedora 43 Workstation 預設套件群組是否已包含 `virtualbox-guest-additions` **未在虛擬機上確認**（僅依 Fedora 套件庫核對）。請先自己確認，不要假設它已安裝：
 
 ```bash
 rpm -q virtualbox-guest-additions    # 若顯示未安裝：sudo dnf install -y virtualbox-guest-additions

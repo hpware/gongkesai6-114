@@ -79,6 +79,22 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 Fedora 43 Workstation 安裝程式共四個步驟：Welcome → Installation method → Storage configuration → Review and install。
 
+::: danger 開機時媒體檢查失敗並停止（原因未查明）
+在 VirtualBox 內以 `host:E:` 掛載 Fedora-Workstation-Live-43 的 ISO 開機時，曾出現媒體檢查並**失敗後停止開機**，沒有進到圖形安裝程式：
+
+```text
+Supported ISO: no
+Checking: 100.0%
+The media check is complete, the result is: FAIL.
+It is not recommended to use this media.
+dracut-initqueue: Warning: Media check failed! ... System will halt in ...
+```
+
+原因未查明：同一片媒體在較早的實作中可以安裝，這次的 Linux-01 則每次開機都失敗。也沒有確認是 GRUB 預設選到「Test this media」，還是其他原因。
+
+**以下是 Fedora 一般的做法，這次沒有測試：** 開機選單出現時，選不含 `Test this media` 的那一項；或在選單上按 `e`，把開機參數中的 `rd.live.check` 刪掉後按 `Ctrl+X`。若仍失敗，請改用 ISO 檔而不是宿主機光碟機掛載，並確認 ISO 的 checksum。
+:::
+
 ![歡迎畫面：紅框「Install Fedora Linux…」](/img/linux-02-installer-welcome.png)
 
 ![Welcome 頁：語言選 English (United States)、鍵盤 us，按紅框「Next」](/img/linux-05-language.png)

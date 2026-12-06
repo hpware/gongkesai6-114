@@ -12,6 +12,17 @@
 
 第 4 項要求所有虛擬機皆建置於 `VMachine(D:)`。請先變更預設路徑（原為 `C:\Users\<使用者>\VirtualBox VMs`），避免事後搬移出錯。
 
+::: warning 先確認 `D:\VMachine` 資料夾存在
+全新安裝的 Server-01 上 **`D:\VMachine` 不一定存在**（重裝後 D: 只有 `$RECYCLE.BIN` 與
+`System Volume Information`）。實測把「預設機器資料夾」指向一個不存在的路徑時，
+VirtualBox **不會報錯**（`setproperty machinefolder` 回傳成功），要到建立第一台虛擬機
+才失敗。請先在檔案總管建立 `D:\VMachine`，或先執行：
+
+```powershell
+New-Item -ItemType Directory -Path "D:\VMachine" -Force
+```
+:::
+
 **檔案 → 偏好設定 → 一般 → 預設機器資料夾** 改為：
 
 ```text
@@ -47,6 +58,16 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 1. 執行 `VirtualBox-7.x.x-Win.exe`，元件維持預設按 **Next**。
 2. 出現「Warning: Network Interfaces」提示時按 **Yes**（安裝期間網路會短暫中斷）。
 3. 完成後按 **完成**，不需重新開機。
+
+::: tip 安裝過程會多出兩個精靈沒提到的視窗（7.2.22 實測）
+- **「缺少相依項」**：預設元件含 `VirtualBox Python Support`，未安裝 Python 核心包與
+  `win32api` 時會跳出這個視窗。按 **是** 讓安裝程式一併安裝，或按 **否** 略過
+  Python 綁定（本指南的步驟都用不到，略過不影響）。這個視窗出現在自訂安裝頁之後。
+- **「自訂安裝 → 您要安裝的功能／捷徑」**：可勾選加入功能表、建立捷徑、註冊 `.ova`。
+
+安裝程式介面在繁體中文版 Windows 上會是**中文**（標題「Oracle VirtualBox 7.2.22
+安裝程式」），與本章英文截圖為同一批頁面，按鈕位置相同。
+:::
 
 ![安裝歡迎頁：紅框按「下一步」](/img/virtualbox-07-install-welcome.png)
 
@@ -119,6 +140,12 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 ```
 
 `--size` 單位為 MB（50 GB = `51200`）；`--bridgeadapter1` 須指定接 WAN 的網卡名稱（可用 `VBoxManage list bridgedifs` 查詢）。
+
+::: tip 紅字 `NativeCommandError` 是正常的
+`VBoxManage` 會把進度 `0%...10%...90%...100%` 寫到 stderr，PowerShell 5.1 因此印出一段
+紅字 `NativeCommandError`（`createmedium` 時一定會看到）。最後的 `$LASTEXITCODE` 是 0，
+`Medium created` 也會正常出現，代表成功，不必重跑。若出現的是 `Invalid command` 之類的指令錯誤，那才是真的失敗，請先檢查有沒有打錯。
+:::
 
 ### 掛載安裝媒體
 
@@ -254,8 +281,11 @@ if (-not (& $vbm list hostonlyifs | Select-String '^Name:')) {
     & $vbm hostonlyif create
 }
 
-# 2. 取「第一張」的實際名稱（多張時這是陣列，不能直接 .ToString()）
-$lan = (& $vbm list hostonlyifs | Select-String '^Name:').Line[0].Split(':')[1].Trim()
+# 2. 取「第一張」的實際名稱
+#    注意：只有一張時 Select-String 回傳的是「單一字串」，不是陣列，
+#    對它取 .Line[0] 會得到單一字元（[char]），.Split() 會失敗、$lan 變空字串，
+#    後面兩個指令就全部失敗。下面用 @() 包起來，一張或多張都正確。
+$lan = @(& $vbm list hostonlyifs | Select-String '^Name:')[0].Line.Trim().Substring(5).Trim()
 Write-Host "使用中的 Host-Only 介面：$lan"
 & $vbm hostonlyif ipconfig "$lan" --ip 192.168.1.254 --netmask 255.255.255.0
 
@@ -264,6 +294,28 @@ Write-Host "使用中的 Host-Only 介面：$lan"
 # WK 會拿到 192.168.56.x 而不是 .190
 & $vbm dhcpserver modify --ifname "$lan" --disable
 ```
+
+::: danger 這段程式碼原本有錯，已修正：只有一張 Host-Only 網卡時 `.Line[0]` 會壞掉
+舊版寫法 `(... | Select-String '^Name:').Line[0]` 只在**兩張以上**時可用。實測
+7.2.22 全新安裝只有**一張** `VirtualBox Host-Only Ethernet Adapter`，此時
+`Select-String` 回傳單一 `MatchInfo`，`.Line[0]` 是 **[char]**，於是：
+
+```text
+方法引動過程失敗，因為 [System.Char] 未包含名為 'Split' 的方法。
+$lan = （空字串）
+VBoxManage.exe: error: Code E_INVALIDARG (0x80070057)
+```
+
+改用上面 `@(...)[0].Line.Trim().Substring(5).Trim()` 後，
+`hostonlyif ipconfig` 立即成功，`IPAddress` 變成 `192.168.1.254`。
+
+**另外兩件實測結果**（7.2.22）：
+- 全新安裝後 Host-Only 網卡**已經存在**（`192.168.56.1`、`DHCP: Disabled`），
+  `VBoxSDS` 服務是 `Running`，所以**不需要**執行 `hostonlyif create`。
+- `VBoxManage dhcpserver list`（或只打 `dhcpserver`）在 7.2.22 會回
+  `error: Unknown subcommand: list`；本指南只用到 `dhcpserver modify --ifname ... --disable`，
+  該指令可以正常執行（即使該網卡沒有 DHCP 伺服器也回報成功）。
+:::
 
 ![list hostonlyifs：紅框顯示名稱、DHCP 與預設 IPAddress（192.168.56.1）](/img/virtualbox-01-hostonlyifs.png)
 
@@ -282,6 +334,13 @@ VBoxManage.exe: error: Could not find Host Interface Networking driver! Please r
 
 此時 `Get-Service -Name VBox*` 會顯示 `VBoxSDS` 為 `Stopped`，代表網路驅動程式未註冊成功。重新執行安裝程式（`Start-Process E:\VBoxWin.exe`）後再重新 `create` 即可。
 
+::: tip 這不是每次都會發生
+在 VirtualBox 7.2.22 上，`VBoxSDS` 是 `Running`，`hostonlyif create`
+也能成功建立 `VirtualBox Host-Only Ethernet Adapter #2`（192.168.130.1），不需要重裝。
+本節只在真的出現上面那段錯誤時才照做；用不到的網卡可用
+`VBoxManage hostonlyif remove "VirtualBox Host-Only Ethernet Adapter #2"` 移除。
+:::
+
 ![E_FAIL 失敗畫面：紅框為驅動找不到錯誤與 VBoxSDS Stopped](/img/virtualbox-02-vbinstall.png)
 
 ::: danger 巢狀虛擬化下橋接清單為空時
@@ -296,6 +355,18 @@ VBoxManage.exe: error: Could not find Host Interface Networking driver! Please r
 ![巢狀環境實測：紅框為 bridgeadapter1 警告與空白的 list bridgedifs](/img/virtualbox-04-bridged-empty.png)
 
 這是巢狀環境的驅動程式限制，切勿因此改用 NAT 或「內部網路」（會偏離試題網段拓撲）。修復方式見 Linux 章節的 `netcfg` 指令；實體競賽機的兩張實體網卡則可正常橋接。
+:::
+
+::: tip 也有可能完全正常，先確認再修
+在 VirtualBox 7.2.22 上，`list bridgedifs` **有輸出**：
+
+```text
+Name:    Intel(R) 82574L Gigabit Network Connection
+IPAddress: 120.118.1.1
+Status:  Up
+```
+
+所以先跑一次 `list bridgedifs` 確認；有輸出就直接用，不要照上面那節去改驅動。
 :::
 
 ## 4. 確認虛擬機清單
