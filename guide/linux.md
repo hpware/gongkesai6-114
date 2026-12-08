@@ -19,7 +19,7 @@
 | 記憶體 | 2048 MB 以上 |
 | 硬碟 | 50 GB（VDI，動態配置） |
 | 存放位置 | `D:\VMachine\Linux-01\` |
-| 網路 | **橋接介面卡（Bridged）**，綁定接 WAN（`120.118.1.0/24`）的實體網卡（本機為 Proxmox `net0`／`testvnet`） |
+| 網路 | **橋接介面卡（Bridged）**，綁定接 WAN（`120.118.1.0/24`）的實體網卡 |
 
 ### 確認要橋接哪張網卡
 
@@ -42,7 +42,7 @@ ipconfig | Select-String -Pattern "adapter","IPv4"
 ![list bridgedifs：紅框顯示實體網卡名稱與 120.118.1.1](/img/linux-10-bridged-wan.png)
 
 ::: warning 巢狀虛擬化下橋接清單可能為空
-實測在 Proxmox 虛擬機內安裝 VirtualBox 時，橋接驅動程式 `VBoxNetLwf` 可能未註冊成功而導致 `list bridgedifs` 空白。切勿改用 Host-Only 或 Internal Network（會與附表 A 的 `120.118.1.100` 衝突），請以系統管理員身分嘗試重裝驅動程式：
+較早一次在 Proxmox 虛擬機內安裝 VirtualBox 時，看過 `list bridgedifs` 空白；原因推測是橋接驅動程式 `VBoxNetLwf` 未註冊成功（**未查證**）。後來重裝的 VirtualBox 7.2.22 `list bridgedifs` 正常列出網卡，所以不是每次都會發生。若真的空白，切勿改用 Host-Only 或 Internal Network（會與附表 A 的 `120.118.1.100` 衝突），可以系統管理員身分嘗試重裝驅動程式（**下面的 `netcfg` 指令未實測**）：
 
 ```cmd
 :: 以管理員身分執行（路徑依實際安裝位置）
@@ -94,9 +94,17 @@ It is not recommended to use this media.
 dracut-initqueue: Warning: Media check failed! ... System will halt in ...
 ```
 
-檢查為什麼失敗**未查明**（同一片媒體在較早的實作中可以安裝）。
+檢查為什麼失敗**未查明**（同一片媒體在較早的實作中可以安裝）。畫面上有 `Supported ISO: no`（checkisomd5 的訊息，含意本指南未確認）。以上只代表我們用的這片 ISO（`Fedora-Workstation-Live-43-1.6`），考場提供的光碟不一定如此，請以開機時實際看到的選單為準。
 
-**避開的做法：** 在選單上按 `↑` 選第一項 `Start Fedora-Workstation-Live` 再按 Enter，就不會執行媒體檢查。這一步在本章測試時**沒有成功走完**（測試在這之前中斷），所以「選第一項就能進到安裝程式」尚未證實。另一個做法是在選單上按 `e`，把 `rd.live.check` 刪掉後按 `Ctrl+X`，同樣沒有測試。
+**不按任何鍵也一樣：** 選單倒數結束後會自動開機進入預設的第二項，同樣跑媒體檢查（實測：啟動虛擬機後約 1 分鐘內畫面已在跑媒體檢查，未精確計時；檢查跑到 100% 後顯示 `FAIL` 並停止）。所以**必須在倒數結束前**按鍵。
+
+**避開的做法（已實測）：** 在選單上按 `↑` 選第一項 `Start Fedora-Workstation-Live`（開頭出現 `*`）再按 Enter，就不會執行媒體檢查。實測依序出現 Fedora 標誌畫面、GNOME Live 桌面（約 100 秒），再從「Welcome to Fedora Linux」視窗點 `Install Fedora Linux…` 進入安裝程式，安裝程式初始化約 2 分鐘，整個安裝約 15 分鐘（2048 MB 記憶體、vmsvga）。另一個做法是在選單上按 `e`，把 `rd.live.check` 刪掉後按 `Ctrl+X`，沒有測試。
+:::
+
+::: tip 安裝畫面的實測補充
+- 巢狀環境下 GNOME 反應很慢，點擊後常要等 15～60 秒才有畫面變化，請耐心等待，不要連點。
+- 安裝完成頁只有一顆按鈕 `Exit to live desktop`，文字寫「reboot your system」但**沒有重新啟動按鈕**。
+- 此時若光碟 ISO 仍掛著而重開機，會再回到 Live 的 GRUB 選單並自動進入「Test this media」（實測 `controlvm reset` 後 10 秒內即見到）。請先關機、退出 ISO 再開機。
 :::
 
 
@@ -112,12 +120,37 @@ dracut-initqueue: Warning: Media check failed! ... System will halt in ...
 
 ![安裝進行中畫面](/img/linux-09-progress.png)
 
+### 首次開機：Initial Setup
+
+照上面「先退出 ISO」開機後，進入的是 GNOME Initial Setup（實測依序出現的頁面）：
+
+1. **Welcome**：語言 English (United States)。
+2. **Typing**：鍵盤 English (US)。
+3. **Privacy**：`Location Services` 與 `Automatic Problem Reporting` 預設都是開啟，按 Next。
+4. **Time Zone**：**必須選了城市 Next 才會變成可按**。虛擬機沒有網路、無法自動偵測，請在搜尋框輸入 `Taipei`，選 `Taipei, Taiwan`。
+5. **Third-Party Repositories**：按 Next。
+6. **About You**：填 Full Name 與 Username（實測用 `labadmin`）。
+7. **Password**：`Password` 與 `Confirm Password` 兩欄都要填，相同才能按 Next（實測用 `Skills@2025`；兩欄都顯示成點，按眼睛圖示可確認內容）。
+8. 出現 **All done!** → 按 `Start Using Fedora Linux`，進入桌面；第一次會跳出 `Welcome to Fedora Linux 43` 視窗，按 `Skip`。
+
+桌面剛出現時畫面是空的，等幾秒。這個管理員使用者在 `wheel` 群組（`id labadmin` 實測為 `groups=1000(labadmin),10(wheel)`），所以可以用 `sudo`。
+
+::: tip 怎麼打開終端機
+實測（用遠端主控台送鍵）：按 `Ctrl + Alt + T` 後畫面停在「活動」總覽，沒有看到終端機；這可能與送鍵方式或剛登入、系統還很慢有關，**實體鍵盤是否也如此未確認**。可改按 `Super`（Windows 鍵）或點左上角「活動」，直接輸入 `terminal`，按 Enter（這個做法有效）；終端機要等一下才會出現（巢狀環境下很慢，期間打的字不會進終端機，請等提示符號 `labadmin@fedora:~$` 出現再輸入）。
+:::
+
+::: tip 打錯指令名稱時會卡住
+離線環境下，輸入不存在的指令名稱，Fedora 的 command-not-found 會先去連 `mirrors.fedoraproject.org` 並印出 `Failed to search for file: cannot update repo 'updates' ... Could not resolve host`，這段要等一陣子（未精確計時）。這段時間內繼續輸入的內容會錯位，所以輸入完一個指令、看到提示符號回來之後再輸入下一個。
+:::
+
 安裝完成並首次開機後，開啟終端機設定主機名稱並啟用 root 帳號（Fedora 預設鎖定 root）：
 
 ```bash
 sudo hostnamectl set-hostname Linux-01
 sudo passwd root          # 題目未規定 root 密碼，本指南用 Skills@2025
 ```
+
+實測：第一次 `sudo` 會出現 `[sudo] password for labadmin:`（輸入的密碼不會顯示）。`hostnamectl` 執行後 `hostnamectl | head -4` 顯示 `Static hostname: Linux-01`，但**已經開著的終端機提示符號仍是 `labadmin@fedora`**，重開機（或開新的終端機）才會變成 `labadmin@Linux-01`。`passwd root` 要輸入兩次，`Skills@2025` 被接受（顯示 `password updated successfully`），沒有出現弱密碼拒絕。
 
 網路設定不需在安裝程式裡做，留到下一節用 `nmcli` 指定 `120.118.1.100/24`。
 
@@ -136,10 +169,11 @@ nmcli device status
 附表 A 要求介面名稱為 `Eth0`。變更裝置名稱須建立 systemd `.link` 檔，僅修改 NetworkManager 連線名稱不夠：
 
 ```bash
-# 2. 用 udev/systemd 把裝置改名（把 enp0s3 換成你實際的名稱）
+# 2. 用 udev/systemd 把裝置改名
+#    OriginalName 要寫「核心原始名稱」eth0，不是 enp0s3（原因見下方警告）
 sudo tee /etc/systemd/network/10-eth0.link > /dev/null <<'EOF'
 [Match]
-OriginalName=enp0s3
+OriginalName=eth0
 
 [Link]
 Name=Eth0
@@ -155,6 +189,8 @@ sudo reboot
 ip -br link          # 應該看到 Eth0
 ```
 
+實測（Fedora 43、VirtualBox 預設網卡，MAC `08:00:27:…`）：`dracut -f` 回傳 0；重開機後 `ip -br link` 顯示 `lo` 與 **`Eth0  UP`**，`nmcli device status` 的 DEVICE 欄也變成 `Eth0`，原本的 `Wired connection 1` 連線自動綁到它身上。
+
 ```bash
 # 3. 用新的介面名建立連線並設靜態 IP
 sudo nmcli connection add type ethernet ifname Eth0 con-name Eth0 \
@@ -168,11 +204,19 @@ ip -br addr show Eth0     # 確認位址掛在 Eth0 上
 ip route                  # 確認 default via 120.118.1.1
 ```
 
-::: warning 實測 `.link` 改名可能不生效
-實作機套用 `.link` 並執行 `dracut -f` 後，重開機執行 `ip -br link` 仍顯示 `enp0s3`。重開機後務必以 `ip -br link` 確認；若裝置名稱未變更，至少先將 NetworkManager 連線名稱改為 `Eth0`（先以 `nmcli connection show` 查詢連線名稱，再執行 `nmcli connection modify <連線名> connection.id Eth0`），並確認 IP 位址設於該介面。評分會同時檢查介面名稱與位址。
+::: warning 為什麼 `OriginalName=` 要寫 `eth0`（實測）
+先前這裡寫 `OriginalName=enp0s3`，照做並 `dracut -f`、重開機後 `ip -br link` **仍顯示 `enp0s3`**（實測）。原因：`OriginalName=` 比對的是核心剛建立網卡時的名稱（這張 VirtualBox 網卡是 `eth0`），不是 udev 事後改成的 `enp0s3`。此時用 `udevadm test-builtin net_setup_link /sys/class/net/enp0s3` 反而會顯示 `Config file /etc/systemd/network/10-eth0.link is applied` 與 `ID_NET_NAME=Eth0`，容易誤以為設定成功——**以重開機後的 `ip -br link` 為準**。
+
+改成 `OriginalName=eth0`（其餘不變）、`dracut -f`、重開機後才看到 `Eth0`。別台機器的核心原始名稱未必是 `eth0`；若重開機後名稱沒變，也可改用 `MACAddress=` 比對（`MACAddress=` 寫法**本輪未實測**）。評分會同時檢查介面名稱與位址。
 :::
 
-Linux-01 位於 WAN 網段（`120.118.1.0/24`），DNS 須指向 Server-01 的 LAN 位址（`192.168.1.254`）才能解析 `ksvs.edu`；若無法連線，請檢查 Server-01 的 IPv4 轉送設定。
+實測 `nmcli` 的結果：`Connection 'Eth0' (…) successfully added.`、`Connection successfully activated`；`ip -br addr show Eth0` 顯示 `120.118.1.100/24`，`ip route` 有 `default via 120.118.1.1 dev Eth0 proto static metric 20100` 與 `120.118.1.0/24 dev Eth0 … src 120.118.1.100`。`nmcli connection show` 會同時列出新的 `Eth0` 與舊的 `Wired connection 1`（舊的沒有裝置，不啟用）。
+
+Linux-01 位於 WAN 網段（`120.118.1.0/24`），DNS 須指向 Server-01 的 LAN 位址（`192.168.1.254`）才能解析 `ksvs.edu`。
+
+::: warning 實測：Server-01 沒開 IPv4 轉送時，ping 不到 192.168.1.254、DNS 也不通
+本輪 Server-01 的 `Get-NetIPInterface` 顯示兩張網卡 `Forwarding` 都是 `Disabled`（`IPEnableRouter` 為 `0`）。此時在 Linux-01：`ping 120.118.1.1` 通（0.4 ms），`ping 192.168.1.254` **100% 遺失**，`getent hosts www.ksvs.edu` 要等很久。在 Server-01 照 [系統基本設定](/guide/system-basics) 第 4 節「讓兩個網段互通」執行 `Get-NetIPInterface -AddressFamily IPv4 | Set-NetIPInterface -Forwarding Enabled`（並設 `IPEnableRouter=1`）後，`ping 192.168.1.254` 回應（`ttl=127`、0% 遺失），`getent hosts` 立刻解出 `www.ksvs.edu → 192.168.1.254`、`linux.ksvs.edu` 與 `time.ksvs.edu → 120.118.1.100`，`resolvectl status Eth0` 顯示 `DNS Servers: 192.168.1.254`。
+:::
 
 ## 3. 建立 Lab01–Lab70
 
@@ -196,6 +240,12 @@ getent passwd | awk -F: '$4=='"$(getent group LabGroup | cut -d: -f3)"' {print $
 getent passwd Lab01                                     # shell 應為 /bin/bash
 ```
 
+實測：迴圈跑完沒有任何輸出；上面的計數指令印出 `70`；`getent passwd Lab01` 是 `Lab01:x:1001:1001::/home/Lab01:/bin/bash`，`Lab70` 是 `…:1070:1001::/home/Lab70:/bin/bash`；`id Lab35` 為 `uid=1035(Lab35) gid=1001(LabGroup) groups=1001(LabGroup)`；`su -c true Lab01` 輸入 `Lab2025@` 通過。建立完帳號後，**登入畫面（GDM）的使用者清單變得很長**；實測捲到清單最底下，最後一位是 `Lab49`（`labadmin` 加 `Lab01`–`Lab49` 共 50 筆），`Lab50` 之後**沒有出現在清單**，所以登入時點 `Not listed?` 手動輸入帳號比較可靠。
+
+::: warning 迴圈要在 sudo 密碼已輸入之後才貼
+若 sudo 還沒輸入過密碼（或 5 分鐘快取已過），迴圈第一個 `sudo` 會停下來等密碼，後面幾行有可能被當成密碼或指令輸入而失敗。實測第一次嘗試只建了群組、0 個使用者（`getent passwd | grep -c '^Lab[0-9]'` 為 `0`）；當時畫面上密碼被當成指令執行（`Skills@2025: command not found`），又碰上 command-not-found 的延遲而打亂輸入，**確切原因本次沒有逐一拆解**。先單獨執行一次 `sudo -v`、輸入密碼，再執行迴圈比較保險。
+:::
+
 ## 4. HTTPS 站台（linux.ksvs.edu）
 
 ### 安裝 Apache 與 mod_ssl
@@ -208,13 +258,31 @@ getent passwd Lab01                                     # shell 應為 /bin/bash
 
 ```bash
 # 共用資料夾掛在 /mnt/rpms（見「準備離線 RPM 套件」第 5 節）
+# offline.gpgkey 的原因見下方「實測：離線安裝」；若出現 conflicting requests 才需要加 --allowerasing
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
+  --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 \
   httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools
 
 sudo systemctl enable httpd     # 只設開機啟動，先不要 start（憑證還沒好）
 sudo firewall-cmd --permanent --add-service=https
 sudo firewall-cmd --reload
 ```
+
+::: details 實測：離線安裝（網路關閉）的三個錯誤
+在剛裝好的 Fedora 43 上關閉網路，只用本地套件庫，照原本的指令（沒有 `--allowerasing`、沒有 `gpgkey`；實測用的是 [準備離線 RPM 套件](/guide/linux-rpm) 第 6 節的完整套件清單，不是上面這行的 7 個套件）依序遇到：
+
+1. `Curl error (37): Could not read a file:// file for file:///mnt/rpms/repodata/…`，接著 `No match for argument: mod_ssl`。原因是套件庫的 `repodata` 檔名被截短（本次測試用的光碟映像把長檔名截成 64 字元），與 `repomd.xml` 記的檔名對不上；這是套件庫製作問題，不是安裝步驟的問題。處理方式見 [準備離線 RPM 套件](/guide/linux-rpm) 的 FAQ。
+2. 檔名修好後出現 `conflicting requests`：套件庫裡的 `httpd-core` / `mod_ssl` 2.4.69 需要 `pcre2` 10.47，而已安裝的 `pcre2-utf16` 是 10.46、要求 `pcre2-syntax = 10.46`。原因是備好套件庫的電腦比安裝光碟新，**這是我們這次環境的情形，不一定每個人都會遇到**；若沒有出現這個錯誤就不需要 `--allowerasing`。加 `--allowerasing` 後 dnf 移除 `pcre2-utf16` 並把 pcre2 升級，交易才能進行；同一次交易還替換了數十個已安裝套件（畫面共 72 筆 `Removing`，含 httpd、dbus、selinux-policy-targeted、qt 等舊版）。它會讓 dnf 自行移除套件，建議重跑時拿掉 `-y`、看過清單再按 `y`。
+3. 下載完成後 `Transaction failed: Signature verification failed … The repository does not have any OpenPGP keys configured.`。用 `--repofrompath` 臨時建立的套件庫沒有設定金鑰，加上 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64`（Fedora 內建的金鑰檔）後 `Complete!`。不要用 `--nogpgcheck` 代替。
+
+安裝結束時會看到 libselinux 的 `Regex version mismatch` 警告（pcre2 在同一次交易中升級），不影響結果。
+:::
+
+實測安裝後 `rpm -q httpd mod_ssl chrony xrdp virtualbox-guest-additions` 為 `httpd-2.4.69-1`、`mod_ssl-2.4.69-1`、`chrony-4.8-1`、`xrdp-0.10.6.1-3`、`virtualbox-guest-additions-7.1.8-2`；`pcre2-utf16` 已不在。`htpasswd` 與 `semanage` 指令都存在。
+
+::: tip 剛裝好的 Fedora 已經有哪些套件
+實測我們這片 Live ISO 安裝完成時（其他來源的光碟未確認），`httpd`、`httpd-tools`、`mod_http2`、`apr-util`、`mailcap`、`fedora-logos-httpd`、`chrony`、`gnome-remote-desktop`、`policycoreutils-python-utils` 都已安裝，真正缺的只有 `mod_ssl`、`xrdp`、`xorgxrdp`、`xrdp-selinux`。`httpd` 此時尚未啟動。
+:::
 
 ### 建立網站內容
 
@@ -252,13 +320,27 @@ sudo openssl req -new -newkey rsa:2048 -nodes \
 cat /tmp/linux.csr        # 複製整段（含 BEGIN/END）貼到 Windows 的 C:\linux.csr
 ```
 
+實測：指令無輸出、`/tmp/linux.csr` 與 `/etc/pki/tls/private/linux.key` 產生成功。
+
 **步驟 2A：透過 `/certsrv` 網頁申請（建議）**
 
-在 Fedora 瀏覽器開啟 `http://192.168.1.254/certsrv`（僅支援 http，https 無法連線）→ **申請憑證** → **進階憑證申請** → 憑證範本選 **Web Server** → 貼入 `/tmp/linux.csr` → **提交** → 選 **Base 64 編碼** → **下載憑證**（`certnew.cer`），再回首頁 **下載 CA 憑證**。
+在 Fedora 瀏覽器（Firefox）開啟 `http://192.168.1.254/certsrv`（僅支援 http，https 無法連線），用 `KSVS\Administrator` 登入。實測網頁標題為「Microsoft Active Directory 憑證服務 -- KSVS-Root-CA」，每一頁載入約 10 秒，請耐心等待。
+
+1. 首頁點 **要求憑證**（不是「申請憑證」）→ **進階憑證要求**。
+2. 憑證範本選 **Web 伺服器**，把 `/tmp/linux.csr` 的內容貼進「Base-64 編碼的憑證要求」欄位 → **提交**。
+3. 出現「**憑證已發出**」後，預設選的是 DER，要改選 **Base 64 編碼**，再按 **下載憑證**（檔名 `certnew.cer`）。
+4. 回首頁點 **下載 CA 憑證、憑證鏈結或 CRL** → 編碼選 **Base 64** → **下載 CA 憑證**。第二個下載檔名會是 `certnew(1).cer`。
+
+::: tip 把 CSR 貼進 Firefox 的辦法
+在虛擬機內用 `wl-copy` 複製再 Ctrl+V，實測貼不進去。可行的做法：Firefox 網址列輸入 `view-source:file:///tmp/linux.csr`，Ctrl+A、Ctrl+C，再回 certsrv 頁面貼上。
+:::
+
+Fedora 的下載資料夾叫 `~/Downloads`（英文介面安裝，不是 `~/下載`）；用 `xdg-user-dir DOWNLOAD` 可以確認。實測兩個檔案都是 `PEM certificate`（Base 64 編碼），所以不需要轉檔：
 
 ```bash
-# 下載回來的檔名通常是 certnew.cer / certnew.p7b
-sudo cp ~/下載/certnew.cer /etc/pki/tls/certs/linux.crt
+ls ~/Downloads                                  # certnew.cer  certnew(1).cer
+file ~/Downloads/certnew.cer ~/Downloads/certnew\(1\).cer
+sudo cp ~/Downloads/certnew.cer /etc/pki/tls/certs/linux.crt
 ```
 
 從 Windows CA 下載的 `.cer` 可能是 DER 格式（Apache 與 `update-ca-trust` 皆須使用 PEM 格式），先以 `file` 確認，若顯示 `data` 則需轉換格式：
@@ -292,7 +374,8 @@ Export-Certificate -Cert $ca -FilePath C:\ca.cer -Force
 # 不論走 2A（網頁下載）或 2B（certreq），最後都放到這兩個絕對路徑
 # 先把兩個檔案放到固定的 /tmp 名稱（網頁下載的 certnew.cer 也要先改名）
 sudo mv "$(xdg-user-dir DOWNLOAD)/certnew.cer" /tmp/linux.cer 2>/dev/null || true
-# ca 憑證同理：下載的檔案改名為 /tmp/ca.cer
+# ca 憑證同理：下載的檔案（2A 是 certnew(1).cer）要自己改名為 /tmp/ca.cer
+sudo mv "$(xdg-user-dir DOWNLOAD)/certnew(1).cer" /tmp/ca.cer 2>/dev/null || true
 sudo test -f /tmp/linux.cer && echo "server cert OK"
 sudo test -f /tmp/ca.cer    && echo "root cert OK"
 
@@ -311,6 +394,8 @@ sudo chmod 600 /etc/pki/tls/private/linux.key
 sudo restorecon -Rv /etc/pki/tls
 ```
 
+實測（2A 流程）：`file` 顯示 `PEM certificate`，`openssl x509 -subject` 為 `subject=C=TW, ST=Kaohsiung, O=KSVS, CN=linux.ksvs.edu`，簽發者為 `DC=edu, DC=ksvs, CN=KSVS-Root-CA`；`restorecon` 沒有任何輸出（標籤本來就正確）。
+
 #### 方式二：自簽憑證（僅供除錯，正式評分請用方式一）
 
 ```bash
@@ -327,6 +412,8 @@ sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
 sudo htpasswd -c /etc/httpd/.htpasswd root
 # 密碼輸入 Skills@2025
 ```
+
+實測 `htpasswd -c` 會停在 `New password:` 等你輸入（接著通常還有一次確認密碼；後續的帳密驗證測試以 `Skills@2025` 通過，見下方「檢查設定、啟動、驗證」）。
 
 ### 虛擬主機：同時驗證帳密與來源 IP
 
@@ -367,11 +454,35 @@ sudo firewall-cmd --permanent --add-service=https
 sudo firewall-cmd --reload
 ```
 
+::: warning 實測：第一次 `httpd -t` 會失敗，啟動一次後才是 Syntax OK
+`mod_ssl` 的預設設定 `/etc/httpd/conf.d/ssl.conf` 會讀 `/etc/pki/tls/certs/localhost.crt`，這個檔案是 `httpd-init.service` 在 **httpd 第一次啟動時**才產生的。所以還沒啟動過 httpd 就執行 `httpd -t`，實測輸出：
+
+```text
+AH00526: Syntax error on line 101 of /etc/httpd/conf.d/ssl.conf:
+SSLCertificateFile: file '/etc/pki/tls/certs/localhost.crt' does not exist or is empty
+```
+
+這與我們寫的 `linux.conf` 無關。直接執行 `sudo systemctl enable --now httpd`，實測服務變成 `active`，`localhost.crt` 隨之出現；之後 `sudo httpd -t` 印 `Syntax OK`（前面會多一行 `AH00558: Could not reliably determine the server's fully qualified domain name` 警告，可忽略）。`ss -lnt` 看到 80 與 443 都在聽。
+:::
+
 在 WK-01 測試（請勿加 `-k`；Windows PowerShell 5.1 的 `curl` 是 `Invoke-WebRequest` 的別名，不支援 `-u`，須執行 `curl.exe`）：
 
 ```powershell
 curl.exe -u root:Skills@2025 https://linux.ksvs.edu/ -o NUL -w "%{http_code}\n"
 ```
+
+::: warning 本指南實測沒有用 WK-01 測到 200
+實測環境一次只能開一台 VirtualBox 虛擬機，沒有開 WK-01，因此「WK-01 帳密正確回 200」**未實測**。實際跑過的結果：
+
+| 從哪裡連 | 來源 IP | 結果 |
+| --- | --- | --- |
+| Linux-01 本機 `curl -u root:… https://linux.ksvs.edu/` | 120.118.1.100 | `403`（不在 `Require ip` 名單） |
+| Linux-01 本機、不帶帳密 | 120.118.1.100 | `403`（`Require ip` 先擋掉，不會出現 401） |
+| Server-01 `curl.exe https://linux.ksvs.edu/`（有帶、沒帶帳密都試） | 非 192.168.1.190 | `403`，且 **TLS 憑證驗證通過**（沒有加 `-k`），每次約 25 秒 |
+| 暫時把 `Require ip` 改成 `120.118.1.100`，從 Linux-01 連 | 120.118.1.100 | 正確密碼 `200`、不帶帳密 `401`、錯誤密碼 `401`（測完已改回 `192.168.1.190`，再測又是 `403`） |
+
+最後一列證明帳密驗證與 IP 限制都有作用。表中的 `403` 是**設計如此**，不是設定錯誤；評分時要從 WK-01（192.168.1.190）連才會是 200。
+:::
 
 檢查憑證 SAN：
 
@@ -388,6 +499,12 @@ sudo update-ca-trust
 # 驗證信任：在 Fedora 上抓 www 站台（不受 WK 的 IP 限制影響），不加 -k
 curl https://www.ksvs.edu/ -o /dev/null -w "%{http_code}\n"    # 200 且無憑證警告
 ```
+
+實測：`update-ca-trust` 沒有輸出、結束碼 0，之後 `curl https://www.ksvs.edu/` 回 `200`（沒加 `-k`）。尚未信任之前同一個指令會失敗（curl 錯誤碼 60）。
+
+::: warning `update-ca-trust` 出現 Permission denied 的原因
+測試中有一次 `update-ca-trust` 印 `rm: cannot remove '/etc/pki/tls/certs/*.0': Permission denied` 與 `p11-kit: couldn't create file … ca-bundle.trust.crt`，結束碼 1。推測是那次指令沒有用 root 執行（`sudo` 的密碼提示可能吃掉了後面打的字；當時沒有重現，**原因未證實**）；確實用 `sudo` 重跑後結束碼為 0。指令一定要有 `sudo`。
+:::
 
 ### 離線安裝 `mod_ssl` 實測紀錄
 
@@ -412,8 +529,11 @@ sudo systemctl restart httpd
 
 題目要求 Notebook-01 以 5555 埠遠端桌面操控 Linux-01（加密方式不拘）。
 
-::: warning 本節尚未實機驗證
-5555 埠遠端桌面目前尚未完成實機連線測試（套件僅在容器中測過下載與安裝，未實際從 Notebook-01 連入）。Fedora 43 Workstation 預設僅有 Wayland（無 X11），直接安裝 `xrdp` 連線會黑畫面，請依需求擇一採用下方兩種方式。
+::: warning 實測範圍
+- **方式 A（GNOME 內建 RDP）已實測**：在 Linux-01 設好後，從 Server-01 的 `mstsc` 連 `120.118.1.100:5555` 成功，並以 `Lab01` 登入桌面。
+- **尚未實測**：從 Notebook-01 連入（沒有開這台）、方式 B（xrdp + XFCE，只測過套件下載／安裝）。
+- 2026-12-08 補測：從 Server-01 以名稱連線 `mstsc /v:linux.ksvs.edu:5555` 成功，且沒有名稱不符警告（見第 5 節實測紀錄與 [Notebook-01 章](/guide/notebook) 第 11 節）。
+- Fedora 43 Workstation 預設只有 Wayland 工作階段（無 X11），所以方式 B 需要另外裝 X11 桌面；「直接裝 `xrdp` 連線會黑畫面」只是推測，**未實測**。
 :::
 
 **方式 A：GNOME 內建 RDP（不需安裝 X11）**
@@ -437,12 +557,27 @@ sudo chmod 600 /etc/gnome-remote-desktop/rdp-tls.key
 sudo grdctl --system rdp set-tls-key /etc/gnome-remote-desktop/rdp-tls.key
 sudo grdctl --system rdp set-tls-cert /etc/gnome-remote-desktop/rdp-tls.crt
 
+# 設定完成後要重新啟動服務，新的帳密才會生效（原因見下方實測）
+sudo systemctl restart gnome-remote-desktop
+
 # 驗證：5555 要在聽、服務要是 active
 sudo ss -lntp | grep 5555
 systemctl status gnome-remote-desktop --no-pager | head -5
 sudo systemctl enable --now gnome-remote-desktop
 sudo firewall-cmd --permanent --add-port=5555/tcp && sudo firewall-cmd --reload
 ```
+
+::: details 實測紀錄（方式 A，Fedora 43，mstsc 從 Server-01 連入）
+- `gnome-remote-desktop` 在我們這片 Fedora 43 Workstation 已預先安裝。執行 `grdctl --system rdp enable` 之後 `status` 顯示服務 active、RDP enabled、埠 3389、TLS 金鑰為 `(null)`（執行前的預設狀態沒有單獨確認）。
+- `grdctl --system rdp enable`、`set-port 5555`、`set-credentials`、`set-tls-key`、`set-tls-cert` 都沒有報錯（結束碼 0）。每個指令會印 `Init TPM credentials failed because No TPM device found, using GKeyFile as fallback.`，虛擬機沒有 TPM 的正常訊息，可忽略。
+- `grdctl` 必須用 `sudo`。沒有 `sudo` 時會跳出 polkit 視窗「Authentication is required to configure gnome-remote-desktop's system daemon settings」。
+- `set-port 5555` 之後 `sudo ss -lntp | grep 5555` 看到 `LISTEN *:5555`（`gnome-remote-desktop`），3389 不再監聽。`firewall-cmd --add-port=5555/tcp` 印 `Warning: ALREADY_ENABLED: 5555:tcp`，因為 `FedoraWorkstation` 區域預設已開放 1025–65535，所以這行對 Fedora Workstation 其實不需要，不過加了也無害。
+- 在 Server-01 用 `Test-NetConnection 120.118.1.100 -Port 5555` 為 `TcpTestSucceeded : True`。
+- **第一次 `mstsc` 失敗**：`mstsc /v:120.118.1.100:5555` 跳「發生內部錯誤」，錯誤碼 `0x4`、延伸錯誤碼 `0x0`。`journalctl -u gnome-remote-desktop` 的紀錄是 `RDP TLS certificate and key not yet configured properly`（TLS 設定前），之後是 `[RDP] Credentials are not set, denying client`。執行 `sudo systemctl restart gnome-remote-desktop` 後再連，才出現 NLA 的帳密輸入視窗。結論：**`set-credentials` 之後要重啟服務**。單看這次實測無法分辨是「重新啟動」還是「重新設定帳密」其中一個起了作用。
+- 在帳密視窗輸入 `.\labadmin` / `Skills@2025`，NLA 通過，接著跳安全性警告：「名稱不符：要求的 `120.118.1.100`，憑證名稱 `linux.ksvs.edu`」「憑證的伺服器名稱不正確」，這是**唯一列出的錯誤**（憑證鏈是受信任的）。以 IP 連線一定會有這個警告。2026-12-08 補測：改連 `linux.ksvs.edu:5555` **沒有**這個警告（帳密視窗預設帶出目前登入的網域帳號，要選「使用其他帳戶」輸入 `.\labadmin`）。選擇繼續連線。
+- 連上後 mstsc 全螢幕顯示 Linux-01 的 GDM 登入畫面（`labadmin`、`Lab01`…），同時 GNOME 跳出「Continue With Insecure Connection?」（說明要啟用 RDSTLS 安全性、使用 `redirection server name:i:1`）。接受該提示後，在 GDM 以 `Lab01` / `Lab2025@` 登入，成功看到 GNOME 桌面（歡迎導覽；`Lab01` 不在 `wheel`，所以會跳「需要驗證才能更新 metadata」的 polkit 視窗，與遠端桌面無關）。
+- 重新開機後 `gnome-remote-desktop` 自動 active，5555 仍在聽（見第 7 節）。
+:::
 
 **方式 B：安裝 X11 桌面搭配 xrdp**
 
@@ -510,6 +645,8 @@ chronyc tracking      # 看這一台自己的時間狀態
 sudo ss -lunp | grep 123   # 確認有在監聽 123/UDP
 ```
 
+實測（沒有網際網路）：`chronyd` 啟動後 `chronyc tracking` 是 `Stratum 0`、`Leap status : Not synchronised`（沒有任何上游可用），`ss -lunp` 看到 `chronyd` 監聽 123/udp；`firewall-cmd --permanent --add-service=ntp` 印 `success`。
+
 ![離線 chronyc tracking：Stratum 10、Leap status Normal](/img/ntp-01-linux-tracking.png)
 
 ::: warning 無對外網路時的離線設定
@@ -531,13 +668,23 @@ sudo date -s "2026-12-01 09:00:00"
 sudo chronyc makestep
 chronyc tracking
 ```
+
+實測做到第 2 步並重啟 `chronyd`（第 3 步的 `date -s` **沒有執行**；`chronyc makestep` 有跑、回 `200 OK`，但時間本來就沒有偏差，等於沒有驗證到校正效果）：`chrony.conf` 內容為 `#pool …`、兩行 `allow`、`local stratum 10`；`chronyc tracking` 變成 `Stratum : 10`、`Reference ID : 7F7F0101`（本機時鐘）、`Leap status : Normal`；`firewall-cmd --list-services` 含 `ntp`。
 :::
+
+在 Server-01 的 PowerShell 測 Linux-01 能不能當時間來源（Windows 用戶端的 `time.ksvs.edu` 設定見 [登入章](/guide/logon)）：
+
+```powershell
+w32tm /stripchart /computer:time.ksvs.edu /samples:3 /dataonly
+```
+
+實測輸出顯示 `Tracking time.ksvs.edu [120.118.1.100:123]`，三筆取樣的偏差約 −0.09 秒，證明 Server-01 能經 123/udp 向 Linux-01 取時間。Windows 用戶端（WK-01、Notebook-01）實際用 `w32tm /resync` 同步的結果**未實測**。
 
 ## 7. 驗證清單
 
 ![驗證總覽：主機名 Linux-01、Fedora Linux 43、LabGroup 70 帳號、sshd 與 chronyd 皆 active](/img/linux-190-verify.png)
 
-![網路狀態：120.118.1.100/24（enp0s3）、預設閘道 120.118.1.1](/img/linux-181-check.png)
+![網路狀態：120.118.1.100/24、預設閘道 120.118.1.1（此圖介面仍是 enp0s3；照第 2 節把 `.link` 改成 `OriginalName=eth0` 後，重開機看到的名稱是 `Eth0`）](/img/linux-181-check.png)
 
 ![由 Linux ping Server LAN（192.168.1.254）：2 封包、0% 遺失](/img/linux-193-ping-lan.png)
 
@@ -550,6 +697,25 @@ chronyc tracking
 - [ ] Notebook-01 可透過 5555 埠遠端桌面連線
 - [ ] Linux-01 已同步上游時間（`chronyc tracking` 顯示正常，或離線時 `local stratum 10` 生效）
 
+### 實測結果對照（Fedora 43，Linux-01 單獨開機）
+
+| 項目 | 結果 |
+| --- | --- |
+| Initial Setup、`labadmin`、主機名 `Linux-01`、`passwd root` | 已實測，重開機後主機名仍在 |
+| `Eth0` 改名（`OriginalName=eth0`）、`nmcli` 靜態 IP 120.118.1.100 | 已實測；舊版指令（`OriginalName=enp0s3`）**無效** |
+| Server-01 轉送未啟用時 ping / DNS | 已實測會失敗；執行 [系統基本設定](/guide/system-basics) 的轉送指令後正常 |
+| `Lab01`–`Lab70`（70 個、shell `/bin/bash`） | 已實測 |
+| 離線 `dnf install`（mod_ssl 等） | 已實測，需 `offline.gpgkey`；`--allowerasing` 只在套件庫比系統新（`conflicting requests`）時才需要 |
+| 向 `KSVS-Root-CA` 申請憑證（/certsrv 網頁）、Apache HTTPS、`update-ca-trust` | 已實測；SAN、發行者正確，信任後 `www.ksvs.edu` 回 200 |
+| 帳密 + `Require ip` 存取控制 | 已用 Linux-01、Server-01 實測（403／200／401），**WK-01 → 200 未實測** |
+| GNOME 遠端桌面 5555（Server-01 `mstsc`） | 已實測可登入 `Lab01` |
+| `linux.ksvs.edu:5555`（Server-01 `mstsc`，以名稱連線） | 已實測（2026-12-08），無憑證名稱警告，到 GDM 登入畫面 |
+| Notebook-01 → 5555、方式 B（xrdp） | **未實測** |
+| chrony 離線 `local stratum 10`、Server-01 `w32tm /stripchart` | 已實測 |
+| `date -s` + `chronyc makestep` | **未實測** |
+| 重新開機後：`Eth0`、httpd、chronyd、gnome-remote-desktop、firewalld 皆 active／enabled，443、5555 在聽 | 已實測 |
+| 重新開機後共用資料夾掛載 | **不會保留**（`mount \| grep -c vboxsf` 為 `0`，需重新 `mount`） |
+
 ## 常見問題
 
 | 症狀 | 原因 | 處理 |
@@ -559,4 +725,10 @@ chronyc tracking
 | 憑證警告 | 自簽憑證 | 匯入根 CA 或以內部 CA 簽發 |
 | xrdp 無法啟動 | SELinux 封鎖 5555 埠 | 執行 `semanage port -a` 放行 |
 | 無法解析 ksvs.edu | DNS 未指向 Server-01 | 以 `nmcli` 修改 DNS |
+| ping 192.168.1.254 100% 遺失、`getent` 卡住 | Server-01 沒有開啟 IPv4 轉送 | 照 [系統基本設定](/guide/system-basics) 在 Server-01 啟用轉送 |
+| 重開機後介面還是 `enp0s3` | `.link` 的 `OriginalName` 寫了 `enp0s3` | 改成 `OriginalName=eth0`、`dracut -f`、重開機 |
+| `httpd -t` 報 `localhost.crt does not exist` | `httpd-init` 尚未在第一次啟動時建立它 | 先 `systemctl enable --now httpd`，再 `httpd -t` |
+| `update-ca-trust` 印 `Permission denied` | 沒有以 root 執行 | 加 `sudo` 重跑 |
+| `mstsc` 錯誤碼 `0x4`、日誌 `Credentials are not set` | 多半是 `set-credentials` 後服務未重啟（單次觀察，重啟後即可連線） | `sudo systemctl restart gnome-remote-desktop` |
+| 本機 `curl` 自己的站台回 403 | `Require ip` 只允許 192.168.1.190 | 設計如此，要從 WK-01 測 |
 | VirtualBox 開機很慢 | 未啟用 VT-x／巢狀虛擬化 | 於 BIOS 開啟 VT-x，或調降記憶體 |

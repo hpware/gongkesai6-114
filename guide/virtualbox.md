@@ -244,11 +244,11 @@ Get-Volume | Format-Table DriveLetter, FileSystemLabel, Size
 
 ## 3.5 實體網卡（WAN）與 Host-Only（LAN）
 
-競賽機有兩張實體網卡（LAN + WAN）。本指南實作機（Proxmox 虛擬機）只有一張實體網卡 `net0`（接 `testvnet`），第二張網卡由 VirtualBox 的 Host-Only 提供：
+競賽機有兩張實體網卡（LAN + WAN）。本指南實作機（Proxmox 虛擬機）只有一張實體網卡，第二張網卡由 VirtualBox 的 Host-Only 提供：
 
 | 角色 | 網卡來源 | Server-01 位址 | 同網段主機 |
 | --- | --- | --- | --- |
-| WAN | 實體網卡（Proxmox `net0`／`testvnet`） | `120.118.1.1/24` | Linux-01（橋接，`120.118.1.100`）、Notebook-01（`120.118.1.200`） |
+| WAN | 實體網卡 | `120.118.1.1/24` | Linux-01（橋接，`120.118.1.100`）、Notebook-01（`120.118.1.200`） |
 | LAN | VirtualBox Host-Only | `192.168.1.254/24` | WK-01（僅限主機，DHCP 取得 `192.168.1.190`） |
 
 兩台虛擬機各配一張介面卡：
@@ -290,8 +290,9 @@ Write-Host "使用中的 Host-Only 介面：$lan"
 & $vbm hostonlyif ipconfig "$lan" --ip 192.168.1.254 --netmask 255.255.255.0
 
 # 3. 內建的 DHCP 若是 Enabled 才需要關（正確旗標是 --disable，不是 --enable off）
-# 實測：host-only 預設有一台 VBox DHCP（192.168.56.100）會跟 Server-01 搶發 IP，
-# WK 會拿到 192.168.56.x 而不是 .190
+# 較早一次的說法（本輪沒有紀錄可佐證）：host-only 預設的 VBox DHCP（192.168.56.100）會跟 Server-01 搶發 IP，
+# WK 會拿到 192.168.56.x 而不是 .190。本輪全新安裝的 list hostonlyifs 顯示 DHCP: Disabled，
+# 指令照下面執行即可（對本來就停用的介面也回報成功）。
 & $vbm dhcpserver modify --ifname "$lan" --disable
 ```
 
@@ -344,7 +345,7 @@ VBoxManage.exe: error: Could not find Host Interface Networking driver! Please r
 ![E_FAIL 失敗畫面：紅框為驅動找不到錯誤與 VBoxSDS Stopped](/img/virtualbox-02-vbinstall.png)
 
 ::: danger 巢狀虛擬化下橋接清單為空時
-實測在 Proxmox 虛擬機內的巢狀環境，橋接驅動程式 `VBoxNetLwf` 可能註冊失敗，導致 `list bridgedifs` 為空：
+較早一次在 Proxmox 虛擬機內的巢狀環境實測看到 `list bridgedifs` 為空（原因推測是橋接驅動程式 `VBoxNetLwf` 註冊失敗，**未查證**；後來重裝的 7.2.22 `list bridgedifs` 正常，且 Linux 章的 `netcfg` 修復指令**未實測**）：
 
 ```powershell
 & $vbm list bridgedifs | Select-String "Name:|Status:|IPAddress:"   # 完全沒有輸出

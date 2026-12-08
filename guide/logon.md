@@ -129,6 +129,37 @@ VirtualBox 預設會與宿主機同步時間，測試校時時可先關閉 Guest
 - [ ] Linux-01 的 `sudo ss -lunp | grep 123` 顯示 chronyd 監聽 123/UDP
 - [ ] 重開機後以上設定仍生效
 
+## 5. 實測紀錄（2026-12-08，WK-01 與 Server-01；Notebook-01 未做）
+
+**初次登入動畫**
+
+- 套用前：`KSVS\Teacher01` 第一次登入時畫面全黑，顯示「This might take a few minutes / Don't turn off your PC」；本機 `Administrator` 第一次登入還多一個「Choose privacy settings」頁。
+- 設定方式：在 Server-01 以 `Set-GPRegistryValue` 寫入 `Default Domain Policy`（實測此 GPO 原本在 `Policies\System` 下沒有任何值）：
+
+  ```powershell
+  Set-GPRegistryValue -Name "Default Domain Policy" `
+    -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" `
+    -ValueName EnableFirstLogonAnimation -Type DWord -Value 0
+  ```
+
+  這寫入的是上面「GPO 路徑」那條原則對應的同一個登錄值；**GPO 主控台的圖形介面路徑（系統管理範本 → 系統 → 登入）本輪沒有點過**。`DisableLogonBackgroundImage` 也沒有測。
+- WK-01 執行 `gpupdate /force` 後，`Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"` 顯示 `EnableFirstLogonAnimation : 0`。
+- 套用後：`KSVS\Student02` 第一次登入只出現「Preparing Windows」轉圈，沒有全螢幕的「This might take a few minutes」，約 40 秒內進到桌面。
+
+**登入自動啟動 Edge 與小算盤**
+
+- 本輪只實測方法 B（`HKLM\...\Run`，兩個值寫入後 `Get-ItemProperty` 回 `MSEDGE`／`CALC`，`msedge.exe` 路徑在 `Program Files (x86)` 下存在）。方法 A（啟動資料夾）本輪未做。
+- `KSVS\Student02` 第一次登入：Edge 自動開啟 `https://www.ksvs.edu`、小算盤自動開啟；重開機後 `KSVS\Administrator` 登入同樣兩者都啟動。
+
+**NTP（以 Windows 用戶端 Server-01 測試，Linux-01 開機）**
+
+- 套用前 Server-01 為階層 1、來源 `Local CMOS Clock`（網域主要控制站預設）。
+- 執行本章「用戶端」的四個指令後：`w32tm /resync` 成功，`w32tm /query /status` 顯示階層 11、參照識別碼 `0x78760164`（來源 IP `120.118.1.100`）、來源 `time.ksvs.edu,0x8`。階層 11 是 Linux-01 的 `local stratum 10` 加 1。
+- 改用 `w32tm /configure /manualpeerlist:time.ksvs.edu /syncfromflags:manual /update` 加 `w32tm /resync` 也成功（來源顯示 `time.ksvs.edu`、階層 11）。
+- `w32tm /stripchart /computer:time.ksvs.edu /samples:3 /dataonly` 在時間一致時偏移約 +0.02 秒。
+- **手動調時情境結果不明確**：在 Server-01 把時間調慢 2 分鐘後 `w32tm /resync` 回報成功，但幾秒後時間仍是被調慢的值；之後另一次檢查看到 Server-01 比 `time.ksvs.edu` 快約 9 分鐘（`stripchart` 偏移 −563 秒），w32time 自行把它校回（偏移 +0.008 秒）。原因沒有查明；推測與 Linux-01 的 VirtualBox Guest Additions 時間同步有關（見第 3 節最後一段的提醒），但**沒有驗證**。
+- WK-01 與 Notebook-01 本身改指 `time.ksvs.edu` **未實測**（需兩台虛擬機同時開機）。
+
 ## 對應評分
 
 > **第 8 項｜NTP 功能設定｜10 分**

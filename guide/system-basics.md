@@ -95,7 +95,7 @@ Server-01 的兩張網卡皆須依規定重新命名並設定 IP：
 
 | 網卡 | 網卡來源 | 名稱 | IP |
 | --- | --- | --- | --- |
-| 外網 | 實體網卡（本機的 Proxmox 虛擬網卡 net0，接 `testvnet`） | `WAN` | 120.118.1.1/24 |
+| 外網 | 實體網卡 | `WAN` | 120.118.1.1/24 |
 | 內網 | VirtualBox 的 Host-Only 虛擬網卡 | `LAN` | 192.168.1.254/24 |
 
 競賽機兩張皆為實體網卡；本指南實作環境以實體網卡作為 WAN（Linux-01 橋接此側）、VirtualBox Host-Only 網卡作為 LAN（WK-01 接此側）。Host-Only 預設位址為 `192.168.56.1`，須改為 `192.168.1.254` 並停用 VirtualBox 內建 DHCP（改由 Server-01 的 DHCP 角色發放，見 [DHCP 伺服器](/guide/dhcp)）。
@@ -157,7 +157,7 @@ $lan = (& $vbm list hostonlyifs | Select-String '^Name:').ToString().Split(':')[
 Get-NetAdapter | Format-Table ifIndex, Name, InterfaceDescription, Status
 
 # 改名：不要寫死 ifIndex（每台機器不一樣），用描述去抓物件
-#   實測同一台機器重裝後，Host-Only 從 ifIndex 2 變成 11，寫死會把 WAN 誤改成 LAN
+#   實測不同次安裝 Host-Only 的 ifIndex 出現過 11、9，寫死會把 WAN 誤改成 LAN
 Get-NetAdapter | Where-Object InterfaceDescription -like '*Host-Only*' |
     Rename-NetAdapter -NewName "LAN"
 Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' |
@@ -166,7 +166,7 @@ Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' |
 
 ![hostonlyifs、Get-NetAdapter ifIndex 與 LAN 位址對照](/img/system-basics-14-ifindex.png)
 
-請勿猜測 `-InterfaceIndex` 編號：每台機器、每次重裝的索引值都可能不同（實測同一台重裝兩次，Host-Only 分別為 `2` 與 `11`；**另一次全新安裝第一次就是 `11`，而 WAN 是 `4`**），寫錯如 `7` 會回報「找不到內容『InterfaceIndex』等於『7』」，建議一律以 `InterfaceDescription` 或 `-Name` 比對。
+請勿猜測 `-InterfaceIndex` 編號：每台機器、每次重裝的索引值都可能不同（實測 Host-Only 在不同次安裝分別是 `11` 與 `9`，WAN 分別是 `4` 與 `5`；**全新安裝第一次就是 `11`**），寫錯如 `7` 會回報「找不到內容『InterfaceIndex』等於『7』」，建議一律以 `InterfaceDescription` 或 `-Name` 比對。
 
 ::: tip 改名後 `Name` 才變 `LAN`／`WAN`
 尚未改名時，`Get-NetAdapter` 的 `Name` 欄顯示的是 Windows 預設名稱（如
@@ -209,8 +209,8 @@ WK-01 在 LAN（`192.168.1.0/24`），Linux-01 在 WAN（`120.118.1.0/24`）。�
 
 ```powershell
 Install-WindowsFeature -Name Routing -IncludeManagementTools
-# 實測兩種結果都出現過：Restart Needed 顯示 True 時，先重開機再往下做，
-# 只裝不重開機的話 IPv4 轉送不一定生效
+# 本次實測 Restart Needed 是 False（沒有要求重開機）；若你的畫面顯示 True，
+# 先重開機再往下做（True 的情形本次沒有重現）
 
 # 兩張網卡都要開 Forwarding
 Get-NetIPInterface -AddressFamily IPv4 |

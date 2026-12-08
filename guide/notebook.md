@@ -18,15 +18,15 @@ next: false
 | --- | --- |
 | 建立 `Notebook-01`、安裝 Windows 11 Pro、設為 `D:\VMachine`、橋接 WAN | ✅ 已實作 |
 | 電腦名稱 `Notebook-01`、`Administrator` 帳號 | ✅ 已實作 |
-| `NBuser` 帳號（附表 B） | ⚠️ 測試時建在網域，本機帳號寫法未實測（見 §4.4） |
+| `NBuser` 帳號（附表 B） | ⚠️ 本機寫法已在 WK-01（同為 Windows 11 Pro、已加入網域）驗證成功；Notebook-01 本機未重做（見 §4.4） |
 | 固定 WAN 位址 `120.118.1.200/24` | ✅ 已實作 |
 | 連線到伺服器服務（IIS） | ✅ 已實作 |
 | 加入 `ksvs.edu`、以 `KSVS\Administrator` 登入 | ✅ 已實作 |
 | 登入後自動啟動 Edge 與小算盤 | ✅ 已實作（以啟動資料夾） |
 | 桌面藍色 72 號中文字 | ⚠️ 已實作，但字型是 `PMingLiU-ExtB`，不是一般新細明體（見 §6） |
 | 開機自動於背景啟動 Write | ⚠️ 機制已驗證，**OpenOffice 本身未安裝**（現場無安裝檔、無網際網路） |
-| 系統時間與 `time.ksvs.edu` 同步 | ⚠️ 與網域控制站同步成功；`time.ksvs.edu` 未能驗證（測試時 `Linux-01` 沒開機） |
-| 以 5555 埠遠端桌面操控 `Linux-01` | ⚠️ **未測試**（需同時開兩台虛擬機，測試環境一次只開一台） |
+| 系統時間與 `time.ksvs.edu` 同步 | ⚠️ 與網域控制站同步成功；`Linux-01` 開機後，以 Windows 用戶端 Server-01 驗證 `time.ksvs.edu` 同步成功（階層 11）；Notebook-01 本機仍未實測（見 §10） |
+| 以 5555 埠遠端桌面操控 `Linux-01` | ⚠️ 已用 Server-01 的 `mstsc` 連 `linux.ksvs.edu:5555` 到 Linux-01 登入畫面；**Notebook-01 本身未測**（測試環境一次只開一台虛擬機）（見 §11） |
 | 無線網路、電池等實體硬體 | ⚠️ 未測試（虛擬機無此硬體） |
 :::
 
@@ -197,8 +197,17 @@ net user NBuser Skills2025@ /add
 
 附表 B 的群組 `Users` 是 Windows 內建的**本機**群組，新增的本機帳號預設就在裡面，可用 `net localgroup Users` 確認。
 
-::: warning 這一段的 NBuser 本機寫法未在替代機上實測
-測試時我們是加入網域後執行 `net user NBuser Skills2025@ /add /domain`，在網域控制站建立了同名帳號（成功，群組顯示 Domain Users）。附表 B 的字面意思較接近本機帳號，所以本章以本機寫法為準；若評分方式要求網域帳號，再改用 `/domain`（必須已加入網域）。
+::: warning NBuser 本機寫法：已在 WK-01 驗證，Notebook-01 本身沒有重做
+最早的測試是加入網域後執行 `net user NBuser Skills2025@ /add /domain`，在網域控制站建立了同名帳號（成功，群組顯示 Domain Users）。附表 B 的字面意思較接近本機帳號，所以本章以本機寫法為準；若評分方式要求網域帳號，再改用 `/domain`（必須已加入網域）。
+
+2026-12-08 在 WK-01（Windows 11 Pro，已加入 `ksvs.edu`，以 `KSVS\Administrator` 開系統管理員 PowerShell）實測本機寫法：
+
+- `net user NBuser Skills2025@ /add` 回「The command completed successfully.」。
+- `net localgroup Users` 的成員列出 `NBuser`（還有 `KSVS\Domain Users`、`NT AUTHORITY\Authenticated Users`、`NT AUTHORITY\INTERACTIVE`），不必另外執行 `net localgroup Users NBuser /add`。
+- `net user NBuser` 顯示 `Account active Yes`、`Local Group Memberships *Users`。
+- Server-01 的 `Get-ADUser` 查不到 `NBuser`（本機帳號不會在 AD 建立物件）。測試完已用 `net user NBuser /delete` 刪除。
+
+這是在 WK-01 上做的，不是 Notebook-01；兩台是同一版 Windows 11 Pro，指令行為預期相同，但 Notebook-01 上沒有實際執行。
 :::
 
 ### 4.5 確認帳號狀態
@@ -394,19 +403,26 @@ Edge 會顯示 `ERR_CONNECTION_RESET`，原因未查明。評分用的是網站�
 
 ![`w32tm /query /status`：Source 為 `Server-01.ksvs.edu`，ReferenceId `120.118.1.1`](/img/notebook-17-ntp-status.png)
 
-::: warning `time.ksvs.edu` 沒有驗證成功：測試時 `Linux-01` 沒開機
-`nslookup time.ksvs.edu` 解得 `120.118.1.100`（`Linux-01` 的位址），但把校時來源指過去再 `w32tm /resync`，得到「The computer did not resync because no time data was available.」
+::: warning 先前 `time.ksvs.edu` 校時失敗：當時 `Linux-01` 沒開機
+最早的測試中，`nslookup time.ksvs.edu` 解得 `120.118.1.100`（`Linux-01` 的位址），但把校時來源指過去再 `w32tm /resync`，得到「The computer did not resync because no time data was available.」
 
 ![`w32tm /resync` 失敗：no time data was available（最後一行貼近圖片下緣）](/img/notebook-18-ntp-fail.png)
 
-這代表當時 `120.118.1.100` 沒有回應 NTP，原因推測是 `Linux-01` 沒開機（一次只能開一台虛擬機），並**沒有**確認。請在 `Linux-01` 開機並設好 `chrony`（見 [Linux-01 章](/guide/linux)）後，用下面的指令再試：
+當時 `Linux-01` 沒開機（一次只能開一台虛擬機），所以 `120.118.1.100` 沒有回應 NTP；該次沒有另外確認原因。
+:::
+
+::: tip 2026-12-08 補測：`Linux-01` 開機後，Windows 用戶端校時成功
+這次在 Server-01（Windows Server，用戶端角色）測試，**不是 Notebook-01**；`Linux-01` 已依 [Linux-01 章](/guide/linux) 設好 `chrony`（`local stratum 10`），WK-01 與 Notebook-01 當時沒有開機。
 
 ```powershell
 w32tm /configure /manualpeerlist:time.ksvs.edu /syncfromflags:manual /update
 w32tm /resync
+w32tm /query /status
 ```
 
-在那之前，Notebook 的時間是由網域控制站校時（上圖）。
+實測兩個指令都回「命令已經成功完成」（Server-01 為中文介面），`w32tm /query /status` 顯示階層 11（`Linux-01` 的 10 加 1）、來源 `time.ksvs.edu`、最後同步時間為剛才。`w32tm /stripchart /computer:time.ksvs.edu /samples:3 /dataonly` 偏移約 +0.02 秒。完整紀錄（含登入設定章版本的指令與參照識別碼 `120.118.1.100`）見 [登入設定](/guide/logon) 的「實測紀錄」。
+
+**沒有結論的部分**：把時間手動調慢 2 分鐘再 `w32tm /resync`，指令回報成功但時間沒有立刻被校回；原因沒查明（見登入設定章的說明），請不要把「手動調時後立刻校回」當成已驗證。Notebook-01 本機改指 `time.ksvs.edu` 仍**未實測**。
 :::
 
 ### 10.1 時區一定要設對
@@ -422,14 +438,20 @@ tzutil /s "Taipei Standard Time"
 
 ## 11. 以 5555 埠遠端桌面操控 Linux-01
 
-::: danger 未測試
-這一項需要 `Linux-01` **同時開機**（它提供 5555 埠的遠端桌面）。測試環境一次只能開一台虛擬機，因此**沒有實際連線成功**。
+::: warning Notebook-01 本身沒有連過；以下是 2026-12-08 用 Server-01 的 `mstsc` 做的補測
+測試環境一次只開一台虛擬機，Notebook-01 沒有開機，所以**不是從 Notebook-01 連的**。改從 Windows 用戶端 Server-01（位於同一個 WAN 網段）驗證 `Linux-01` 這一端：
 
-在 `Notebook-01` 按 `Win+R`，連到 `Linux-01` 的 WAN 位址：
-
-```text
-mstsc /v:120.118.1.100:5555
+```powershell
+Test-NetConnection linux.ksvs.edu -Port 5555
+mstsc /v:linux.ksvs.edu:5555
 ```
+
+- `nslookup linux.ksvs.edu` 解得 `120.118.1.100`；`Test-NetConnection linux.ksvs.edu -Port 5555` 與 `Test-NetConnection 120.118.1.100 -Port 443` 都是 `TcpTestSucceeded : True`（`Linux-01` 冷開機後約 3 分鐘）。
+- 帳密視窗預設帶出目前的網域帳號 `KSVS\Administrator`，**那組不是 `Linux-01` 的帳號**，要點「其他選擇」→「使用其他帳戶」，輸入 [Linux-01 章](/guide/linux) 用 `grdctl set-credentials` 設的帳密（實測 `.\labadmin`）。輸入時若輸入法跳成「中」，帳號欄會被注音吃掉，先按 `Shift` 切回「英」。
+- **以名稱連線沒有憑證名稱警告**（以 `120.118.1.100` 連線時會有「名稱不符」警告），直接進到全螢幕的遠端工作階段；`Linux-01` 的 GNOME 仍跳「Continue With Insecure Connection?」，按 **Continue** 後看到 GDM 的使用者清單（`labadmin`、`Lab01`…`Lab49`…）。本次沒有再登入桌面（登入 `Lab01` 在前次 Server-01 的測試已驗證）。
+- 這證明 5555 埠、DNS 名稱與 `Linux-01` 的 RDP 服務可用；Notebook-01 的網路設定（`120.118.1.200/24`）與 `mstsc` 本身**沒有**驗證。
+
+下面這張是 `Linux-01` 沒開機（且當時連的是 `120.118.1.1:5555`，即 Server-01）的舊截圖：
 
 ![遠端桌面連不上時的標準錯誤畫面（拍攝時 `Linux-01` 沒開機，當時連的是 `120.118.1.1:5555`，即 Server-01，不是 `Linux-01`）](/img/notebook-19-rdp-fail.png)
 
@@ -483,8 +505,27 @@ tzutil /g
 | 桌布文字被裁掉 | 圖尺寸大於客體解析度 | 做 1024×768 的圖 |
 | 桌面中文變成方塊 | 沒有新細明體 | 安裝中文（繁體）補充字型，或用 PMingLiU-ExtB |
 | 時鐘差好幾小時 | 時區是 Pacific | `tzutil /s "Taipei Standard Time"` |
-| `time.ksvs.edu` 校時失敗 | `Linux-01` 沒開機或 `chrony` 沒設好 | 先開 `Linux-01` 並設好 `chrony`；在那之前由網域控制站校時 |
+| `time.ksvs.edu` 校時失敗 | `Linux-01` 沒開機或 `chrony` 沒設好（已確認：`Linux-01` 開機且 `chrony` 設好後，`w32tm /configure` 加 `/resync` 成功） | 先開 `Linux-01` 並設好 `chrony`；在那之前由網域控制站校時 |
 | `mstsc` 連 5555 失敗 | 位址不是 `120.118.1.100`，或 `Linux-01` 沒開機、5555 沒在聽 | 確認位址，先開 `Linux-01`，確認 5555 為 True |
+| `mstsc` 帳密視窗用網域帳號進不去 | `Linux-01` 的 RDP 帳密是 `grdctl set-credentials` 設的本機帳號 | 選「使用其他帳戶」，輸入 `.\labadmin` 與設定的密碼 |
+
+## 實測範圍摘要
+
+**2026-12-08 補測（用其他機器代替 Notebook-01）**
+
+| 項目 | 結果 | 實際測試的機器 |
+| --- | --- | --- |
+| §4.4 `net user NBuser Skills2025@ /add`、`net localgroup Users` | 已實測，成功且自動屬於 `Users` | WK-01（Windows 11 Pro，已加入網域） |
+| §10 `w32tm /configure /manualpeerlist:time.ksvs.edu ...` 加 `/resync` | 已實測，階層 11、來源 `time.ksvs.edu` | Server-01 |
+| §11 `mstsc /v:linux.ksvs.edu:5555`（以名稱） | 已實測，無憑證名稱警告，到 GDM 登入畫面 | Server-01 |
+| §11 `Test-NetConnection` 到 5555／443 | 已實測，皆 True | Server-01 |
+
+**仍未實測**（本章其他部分沿用先前 Notebook-01 虛擬機的紀錄，這輪沒有重做，也沒有開 Notebook-01）：
+
+- Notebook-01 本身：改名、固定 IP、加入網域、桌布、啟動資料夾、時區、重開機後驗證（先前的紀錄見上方各節）。
+- Notebook-01 → `Linux-01` 的 `mstsc`、Notebook-01 改指 `time.ksvs.edu`、手動調時後立刻校回。
+- OpenOffice 安裝與開機自動啟動 Write（沒有安裝檔）、無線網路與電池。
+- `NBuser` 的 `/domain` 寫法本輪沒有再測。
 
 ## 對應評分
 

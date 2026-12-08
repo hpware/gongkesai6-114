@@ -18,8 +18,8 @@
 | 2 | 同上 | 建立指向 Windows「下載」資料夾的共用資料夾 | 未實測 |
 | 3 | 上述 Fedora 虛擬機的終端機 | 下載含相依的 RPM，並建立本地套件庫 | 指令已實測 |
 | 4 | Windows 筆電 | 把整個資料夾複製到 USB 隨身碟 | 未實測 |
-| 5 | 考場 Server-01（Windows Server） | USB → 硬碟 → 掛成 Linux-01 的共用資料夾 | 未實測 |
-| 6 | Linux-01 的終端機 | 用本地套件庫離線安裝 | 指令已實測 |
+| 5 | 考場 Server-01（Windows Server） | USB → 硬碟 → 掛成 Linux-01 的共用資料夾 | 共用資料夾部分已實測（USB 未實測） |
+| 6 | Linux-01 的終端機 | 用本地套件庫離線安裝 | 已在 Fedora 43 實機實測（需 `offline.gpgkey`；套件庫比系統新時另需 `--allowerasing`，見第 6 節） |
 
 ::: tip 為什麼要「同版本、同架構」
 RPM 綁定發行版與架構。本指南的 Linux-01 是 **Fedora 43 Workstation x86_64**，所以準備用的虛擬機也必須是 Fedora 43 x86_64。用 Fedora 42、aarch64 或 RHEL 系下載的套件，到了 Linux-01 會出現相依衝突或根本無法安裝。
@@ -59,10 +59,9 @@ uname -m                     # 應為 x86_64
 
 ## 2. 建立 VirtualBox 共用資料夾
 
-::: warning 本節未實測
-共用資料夾的圖形介面與實際掛載結果本章未實機驗證。以下步驟已依 Fedora 43 套件庫核對過 `vboxsf` 的來源與群組，但**掛載是否成功請以自己機器為準**。
-
-本節的共用資料夾掛載尚未驗證：測試時 Fedora 客體沒有開機到桌面（見 [Linux-01 章](/guide/linux) 的媒體檢查說明），`mount -t vboxsf` 沒有機會執行。「Fedora Workstation 預設已含 `virtualbox-guest-additions`」也只是依套件庫核對，請先跑 `rpm -q virtualbox-guest-additions`；沒裝就用上一行的 `sudo dnf install` 補裝。
+::: warning 實測範圍
+- **已實測（在安裝好的 Fedora 43 Workstation 上）**：`rpm -q virtualbox-guest-additions` 為 `virtualbox-guest-additions-7.1.8-2.fc43.x86_64`（我們這片 Live ISO 已預先安裝，其他光碟未確認；沒有就補裝）；`sudo mount -t vboxsf rpms /mnt/rpms` 結束碼 0，`ls` 看得到套件；共用資料夾設成唯讀時，在裡面寫檔會得到 `Read-only file system`；重開機後掛載**不會保留**（`mount | grep -c vboxsf` 為 `0`）。共用資料夾是在 Windows 端預先建好的（`rpms` → `D:\rpm-repo`，唯讀），不是照本章 2.2 的圖形介面建立。
+- **未實測**：「RPM-Prep 筆電」那一側的 VirtualBox 圖形介面操作（上面的 2.1、2.2）、在共用資料夾**可寫入**時 `dnf download --destdir /mnt/rpms` 直接寫入的效果。
 
 做法是讓 Fedora 客體直接看到 Windows 上的一個資料夾。套件下載後就落在 Windows 磁碟裡，關機也不會消失。
 
@@ -92,7 +91,7 @@ C:\Users\<你的使用者>\Downloads\rpm-repo
 
 ### 2.3 Fedora 客體：掛載共用資料夾
 
-Fedora 43 Workstation 預設套件群組是否已包含 `virtualbox-guest-additions` **未在虛擬機上確認**（僅依 Fedora 套件庫核對）。請先自己確認，不要假設它已安裝：
+實測我們這片 Live ISO 安裝完成後已經有 `virtualbox-guest-additions`，不過仍建議先確認，沒有再補裝：
 
 ```bash
 rpm -q virtualbox-guest-additions    # 若顯示未安裝：sudo dnf install -y virtualbox-guest-additions
@@ -101,7 +100,7 @@ sudo mount -t vboxsf rpms /mnt/rpms
 ls /mnt/rpms
 ```
 
-重開機後需要再執行一次 `mount`。
+重開機後需要再執行一次 `mount`。實測該資料夾有 517 個 RPM、共 664M，掛載後 `ls /mnt/rpms/*.rpm | wc -l` 與 `du -sh` 都能正常讀取。
 
 ::: warning 掛載失敗時檢查
 1. 共用資料夾是否在虛擬機**關機時**新增。
@@ -128,7 +127,7 @@ sudo dnf download --destdir /mnt/rpms \
   xrdp xorgxrdp xrdp-selinux virtualbox-guest-additions
 ```
 
-各參數的意義（**Fedora 43 是 dnf5，選項名稱與舊版 dnf 不同，以下皆實測過**）：
+各參數的意義（**Fedora 43 是 dnf5，選項名稱與舊版 dnf 不同；以下在 Fedora 43 容器中實測過，本輪實機沒有重跑**）：
 
 | 參數 | 作用 |
 | --- | --- |
@@ -136,6 +135,10 @@ sudo dnf download --destdir /mnt/rpms \
 | `--resolve` | 一併下載相依套件 |
 | `--alldeps` | 連「下載機已安裝」的相依也一起下載；不加時會略過，換到別台機器可能缺件 |
 | `--arch=x86_64 --arch=noarch` | 只要這兩種架構。**`--arch` 要重複寫，不能用逗號串成 `x86_64,noarch`**（會回 `Unsupported architecture`） |
+
+::: warning 下載機比安裝光碟新時，Linux-01 會出現相依衝突
+實測：套件庫是在比安裝光碟新的 Fedora 43 上下載的，裡面的 `httpd-core`／`mod_ssl` 為 2.4.69，需要 `pcre2` 10.47；但 Linux-01 是用安裝光碟裝的，已安裝的 `pcre2-utf16` 是 10.46，離線安裝時就會 `conflicting requests`。處理方式見第 6 節的 `--allowerasing`。若想避免，可讓 `RPM-Prep` 的版本與考場安裝光碟一致（**先不要 `dnf upgrade`**），但這個做法**未實測**。
+:::
 
 清單即 Linux 章會安裝的套件：HTTPS 站台、時間伺服器（`chrony`）、`semanage`、遠端桌面，以及共用資料夾工具。要加裝其他套件，把名稱補在同一行後面。
 
@@ -178,6 +181,10 @@ sudo dnf download --destdir ~/rpm-repo --resolve --alldeps --arch=x86_64 --arch=
 sudo createrepo_c --database ~/rpm-repo
 sudo cp -r ~/rpm-repo/. /mnt/rpms/
 ```
+:::
+
+::: warning `repodata` 檔名不能被截短
+`repodata` 裡的檔案名稱很長（`<64 位 SHA>-primary.xml.zst`），`repomd.xml` 用完整檔名指向它們。實測我們用光碟映像（ISO）搬運套件庫時，長檔名被截成 64 字元（只剩 SHA 加副檔名片段），`dnf` 讀取時就失敗（見第 8 節 `Curl error (37)`）。用 USB 隨身碟（FAT32／exFAT／NTFS）一般會保留長檔名，**這點未用 USB 實測**；複製完請務必用 `ls /mnt/rpms/repodata` 對照 `repomd.xml` 裡的 `href`。
 :::
 
 ### 3.4 X11 桌面／xrdp（方式 B 才需要）
@@ -231,16 +238,29 @@ sudo mount -t vboxsf rpms /mnt/rpms
 ls /mnt/rpms | head
 ```
 
+實測：`mount` 無輸出、結束碼 0；`ls` 看到 `*.rpm` 與 `repodata`；`mount | grep vboxsf` 顯示類型 `vboxsf`；唯讀共用資料夾寫入會得到 `Read-only file system`。（圖形介面新增共用資料夾的操作本章仍未走過。）
+
 ## 6. 離線安裝
 
 在 Linux-01 的終端機，讓 `dnf` 只使用這個資料夾：
 
 ```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
+  --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 \
   httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools \
   chrony policycoreutils-python-utils gnome-remote-desktop \
   xrdp xorgxrdp xrdp-selinux
 ```
+
+若出現 `Problem: conflicting requests`（套件庫比已安裝的系統新），才在指令中加 `--allowerasing` 重跑；它會讓 dnf 自行移除或替換已安裝套件，建議拿掉 `-y`、看過清單再按 `y`。我們這次的環境就遇到了，詳見下面的說明。
+
+::: details 實測：不加 `--allowerasing`／`gpgkey` 會發生什麼（Fedora 43 實機，網路關閉）
+1. 套件庫檔名完整後，直接照舊指令安裝會 `Problem: conflicting requests`：`mod_ssl`／`httpd-core` 2.4.69 需要 `pcre2` 10.47，已安裝的 `pcre2-utf16` 10.46 又要求 `pcre2-syntax = 10.46`。這是我們這次「套件庫比安裝光碟新」造成的，不一定每個人都會遇到。加 `--allowerasing` 後，dnf 移除 `pcre2-utf16` 並升級 pcre2，下載 33 個套件完成；同一次交易畫面共 72 筆 `Removing`（含 httpd、dbus、selinux-policy-targeted、qt 等舊版被替換）。
+2. 下載完成後 `Transaction failed: Signature verification failed. OpenPGP check for package mod_ssl … from repo offline has failed: The repository does not have any OpenPGP keys configured.`。加上 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64` 後出現 `Complete!`。**不要用 `--nogpgcheck` 跳過驗證**。
+3. 結束時有 libselinux 的 `Regex version mismatch` 警告（pcre2 在同一次交易中升級），不影響安裝結果。
+
+另外，我們這片 Live ISO（`Fedora-Workstation-Live-43-1.6`；其他來源的光碟未確認）裝好後本來就有 `httpd`、`httpd-tools`、`mod_http2`、`apr-util`、`mailcap`、`fedora-logos-httpd`、`chrony`、`gnome-remote-desktop`、`policycoreutils-python-utils`；實際新裝的只有 `mod_ssl`、`xrdp`、`xorgxrdp`、`xrdp-selinux`，加上因相依而升級的套件。
+:::
 
 ::: warning 要用 `--repofrompath`，不要用 `*.rpm`
 - 若改用 `/etc/yum.repos.d/` 內啟用中的本地套件庫，`--disablerepo='*'` 會連它一起停用，出現 `No match for argument: httpd`。
@@ -256,16 +276,21 @@ chronyd --version
 command -v semanage htpasswd
 ```
 
+實測 `rpm -q` 的輸出是 `httpd-2.4.69-1.fc43`、`mod_ssl-2.4.69-1.fc43`、`chrony-4.8-1.fc43`、`xrdp-0.10.6.1-3.fc43`、`virtualbox-guest-additions-7.1.8-2.fc43`（版本以你下載到的為準）；`semanage` 與 `htpasswd` 都找得到；`pcre2-utf16` 已被移除。
+
 後續設定（憑證、`htpasswd`、虛擬主機、`chrony.conf`）請接回 [Linux-01 章](/guide/linux)。
 
-::: tip 安裝後 `httpd -t` 報錯是正常的
-憑證還沒放好時，`httpd -t` 會出現 `SSLCertificateFile: file '/etc/pki/tls/certs/localhost.crt' does not exist or is empty`。這是 `mod_ssl` 預設 `ssl.conf` 去找 `localhost.crt` 造成的，不是套件損壞；等 Linux 章的憑證步驟完成後再測即可。
+::: tip 安裝後第一次 `httpd -t` 報錯是正常的
+實測（`mod_ssl` 剛裝好、httpd 還沒啟動過時），`httpd -t` 輸出 `AH00526: Syntax error on line 101 of /etc/httpd/conf.d/ssl.conf: SSLCertificateFile: file '/etc/pki/tls/certs/localhost.crt' does not exist or is empty`。這是 `mod_ssl` 預設 `ssl.conf` 去找 `localhost.crt`，而這個檔案由 `httpd-init.service` 在 **httpd 第一次啟動時**才產生，不是套件損壞。
+
+**憑證步驟做完並不會讓它消失**；要先 `sudo systemctl enable --now httpd` 啟動過一次，之後 `httpd -t` 才會印 `Syntax OK`（外加一行可忽略的 `AH00558` 主機名稱警告）。詳見 [Linux-01 章](/guide/linux) 的「檢查設定、啟動、驗證」。
 :::
 
 ## 7. 哪些測過、哪些沒測
 
 - **在 Fedora 43 容器中測過**：下載、建立套件庫、斷網離線安裝（含 3.4 的 X11 套件）。
-- **未實測**：VirtualBox 操作、共用資料夾掛載、USB 搬移，以及安裝後服務實際運作與遠端桌面連線。容器不是 Fedora Workstation，不能代替實機。
+- **在 Fedora 43 Workstation 實機（VirtualBox 客體，Server-01 上）測過**：`virtualbox-guest-additions` 已安裝、`vboxsf` 掛載、唯讀行為、重開機後掛載消失、關網路後用本地套件庫離線安裝第 6 節的指令（需要 `offline.gpgkey`；我們的環境另需 `--allowerasing`，實測 33 個套件），以及安裝後 httpd／chrony／gnome-remote-desktop 實際運作（見 [Linux-01 章](/guide/linux)）。
+- **未實測**：第 1 節（建立 `RPM-Prep` 並在它上面 `dnf download`／`createrepo_c` 的整個流程在實機上沒跑過）、第 2.1–2.2 節的圖形介面、USB 搬移（第 4 節）、從 Notebook-01／WK-01 連入的部分、xrdp 方式 B（xrdp 套件裝好，服務沒有啟動測過）。
 
 ## 8. 常見問題
 
@@ -279,3 +304,7 @@ command -v semanage htpasswd
 | `mount: unknown filesystem type 'vboxsf'` | 客體沒載入模組 | `sudo modprobe vboxsf` 後再掛載 |
 | 看不到共用資料夾內容 | 重開機後尚未掛載 | 重新執行 `sudo mount -t vboxsf rpms /mnt/rpms` |
 | 下載的套件在 Linux-01 上相依衝突 | 準備機與考場機器版本或架構不同 | 準備機改用同版本 Fedora 43 x86_64 重新下載 |
+| `Curl error (37): Could not read a file:// file for file:///mnt/rpms/repodata/…`，接著 `No match for argument` | `repodata` 檔名被截短（實測是用 ISO 搬運，長檔名被截成 64 字元），與 `repomd.xml` 的 `href` 對不上 | 把 `repodata` 裡的檔案改回 `repomd.xml` 裡寫的完整名稱，或重新複製（用會保留長檔名的方式），再執行安裝 |
+| `Problem: conflicting requests … pcre2-syntax` | 套件庫比 Linux-01 已安裝的版本新（`pcre2` 10.47 vs 10.46） | 指令加 `--allowerasing` |
+| `Signature verification failed … does not have any OpenPGP keys configured` | `--repofrompath` 建立的臨時套件庫沒有金鑰設定 | 加 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64` |
+| 寫入 `/mnt/rpms` 出現 `Read-only file system` | 共用資料夾設成唯讀 | 預期行為；要寫入就用可寫入的共用資料夾（準備機那一側不要勾唯讀） |
