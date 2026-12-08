@@ -240,9 +240,19 @@ ls /mnt/rpms | head
 
 實測：`mount` 無輸出、結束碼 0；`ls` 看到 `*.rpm` 與 `repodata`；`mount | grep vboxsf` 顯示類型 `vboxsf`；唯讀共用資料夾寫入會得到 `Read-only file system`。（圖形介面新增共用資料夾的操作本章仍未走過。）
 
+![Linux-01 終端機：virtualbox-guest-additions 已安裝、掛載結束碼 0，列出前幾個 RPM 檔](/img/rpm-01-mount.png)
+
+![Linux-01 終端機：517 個 RPM、repodata 清單、664M，寫入得到 Read-only file system](/img/rpm-02-share-content.png)
+
+::: warning 上圖的 `repodata` 檔名是**被截短的錯誤狀態**
+截圖當時套件庫經由 ISO 搬運，檔名只剩雜湊值與副檔名；正常應像 `<雜湊值>-primary.xml.zst`。這會讓第 6 節出現 `Curl error (37)`，處理方式見第 8 節。
+:::
+
 ## 6. 離線安裝
 
-在 Linux-01 的終端機，讓 `dnf` 只使用這個資料夾：
+在 Linux-01 的終端機，讓 `dnf` 只使用這個資料夾。下圖是我們安裝前的狀態：`mod_ssl`、`xrdp` 尚未安裝，網路不通。
+
+![安裝前：mod_ssl 與 xrdp 未安裝，ping 回應 Network is unreachable](/img/rpm-03-before-offline.png)
 
 ```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
@@ -256,7 +266,15 @@ sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
 
 ::: details 實測：不加 `--allowerasing`／`gpgkey` 會發生什麼（Fedora 43 實機，網路關閉）
 1. 套件庫檔名完整後，直接照舊指令安裝會 `Problem: conflicting requests`：`mod_ssl`／`httpd-core` 2.4.69 需要 `pcre2` 10.47，已安裝的 `pcre2-utf16` 10.46 又要求 `pcre2-syntax = 10.46`。這是我們這次「套件庫比安裝光碟新」造成的，不一定每個人都會遇到。加 `--allowerasing` 後，dnf 移除 `pcre2-utf16` 並升級 pcre2，下載 33 個套件完成；同一次交易畫面共 72 筆 `Removing`（含 httpd、dbus、selinux-policy-targeted、qt 等舊版被替換）。
+
+   ![dnf 回報 conflicting requests：pcre2-syntax 10.46 與 10.47 衝突](/img/rpm-04-conflict.png)
+
 2. 下載完成後 `Transaction failed: Signature verification failed. OpenPGP check for package mod_ssl … from repo offline has failed: The repository does not have any OpenPGP keys configured.`。加上 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64` 後出現 `Complete!`。**不要用 `--nogpgcheck` 跳過驗證**。
+
+   ![33 個套件讀取完畢後 Signature verification failed：offline 套件庫沒有 OpenPGP 金鑰](/img/rpm-05-gpg-fail.png)
+
+   ![加上 offline.gpgkey 後交易結束並顯示 Complete!](/img/rpm-06-complete.png)
+
 3. 結束時有 libselinux 的 `Regex version mismatch` 警告（pcre2 在同一次交易中升級），不影響安裝結果。
 
 另外，我們這片 Live ISO（`Fedora-Workstation-Live-43-1.6`；其他來源的光碟未確認）裝好後本來就有 `httpd`、`httpd-tools`、`mod_http2`、`apr-util`、`mailcap`、`fedora-logos-httpd`、`chrony`、`gnome-remote-desktop`、`policycoreutils-python-utils`；實際新裝的只有 `mod_ssl`、`xrdp`、`xorgxrdp`、`xrdp-selinux`，加上因相依而升級的套件。
@@ -275,6 +293,8 @@ rpm -q httpd mod_ssl chrony xrdp virtualbox-guest-additions
 chronyd --version
 command -v semanage htpasswd
 ```
+
+![安裝後驗證：各套件版本、Apache 2.4.69、chrony 4.8、semanage 與 htpasswd 路徑](/img/rpm-07-verify.png)
 
 實測 `rpm -q` 的輸出是 `httpd-2.4.69-1.fc43`、`mod_ssl-2.4.69-1.fc43`、`chrony-4.8-1.fc43`、`xrdp-0.10.6.1-3.fc43`、`virtualbox-guest-additions-7.1.8-2.fc43`（版本以你下載到的為準）；`semanage` 與 `htpasswd` 都找得到；`pcre2-utf16` 已被移除。
 
