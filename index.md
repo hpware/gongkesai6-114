@@ -50,6 +50,7 @@ features:
 | 你的狀況 | 建議起點 |
 | --- | --- |
 | 第一次接觸這個職種 | [安裝作業系統](/guide/install) |
+| 要在家練習，且 Linux-01 連得上網際網路 | [線上安裝套件](/guide/linux-online) |
 | 要在家練習，但不想考場才發現缺套件 | [準備離線 RPM 套件](/guide/linux-rpm) |
 | 已會安裝，想補網域與憑證 | [Active Directory 網域服務](/guide/ad-ds) |
 

@@ -6,6 +6,14 @@
 **這一章要在考前、在自己的筆電上做**，不要等到考場才下載。
 :::
 
+::: tip 有網際網路時
+Linux-01 連得上網際網路（在家練習、或主辦單位允許）時，可以直接線上安裝，不必做本地套件庫，見 [線上安裝套件](/guide/linux-online)。本章是離線版。
+:::
+
+::: tip 一次只打一個指令
+本章每個指令都單獨一個區塊：打完、按 Enter、看完輸出再打下一個，不要整段貼進終端機。
+:::
+
 ::: warning 先確認競賽是否允許自備套件
 各競賽對「可否攜帶預先下載的套件」規定不同，本章不預設哪一種答案。請在賽前向主辦單位確認；練習時也完整走一次，確認自己的做法在現場不會違規。
 :::
@@ -48,9 +56,16 @@ RPM 綁定發行版與架構。本指南的 Linux-01 是 **Fedora 43 Workstation
 4. 安裝完成先關機，至 **設定 → 儲存裝置** 移除 ISO，再從硬碟開機。
 5. 首次開機完成 Initial Setup（建立使用者）後，開啟終端機確認版本與架構：
 
+確認版本，應為 `Fedora release 43`：
+
 ```bash
-cat /etc/fedora-release      # 應為 Fedora release 43
-uname -m                     # 應為 x86_64
+cat /etc/fedora-release
+```
+
+確認架構，應為 `x86_64`：
+
+```bash
+uname -m
 ```
 
 ::: danger 這台不是 Linux-01
@@ -93,10 +108,33 @@ C:\Users\<你的使用者>\Downloads\rpm-repo
 
 實測我們這片 Live ISO 安裝完成後已經有 `virtualbox-guest-additions`，不過仍建議先確認，沒有再補裝：
 
+先確認客體工具已安裝：
+
 ```bash
-rpm -q virtualbox-guest-additions    # 若顯示未安裝：sudo dnf install -y virtualbox-guest-additions
+rpm -q virtualbox-guest-additions
+```
+
+若顯示未安裝，補裝（需要網際網路，或改用離線套件庫）：
+
+```bash
+sudo dnf install -y virtualbox-guest-additions
+```
+
+建立掛載點：
+
+```bash
 sudo mkdir -p /mnt/rpms
+```
+
+掛載共用資料夾：
+
+```bash
 sudo mount -t vboxsf rpms /mnt/rpms
+```
+
+確認看得到檔案：
+
+```bash
 ls /mnt/rpms
 ```
 
@@ -119,12 +157,10 @@ sudo dnf install -y createrepo_c
 
 ### 3.2 下載本章需要的套件（含相依）
 
+這是**一個**指令（只是很長，請整行複製，不要自己斷行）：
+
 ```bash
-sudo dnf download --destdir /mnt/rpms \
-  --resolve --alldeps --arch=x86_64 --arch=noarch \
-  httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools \
-  chrony policycoreutils-python-utils gnome-remote-desktop \
-  xrdp xorgxrdp xrdp-selinux virtualbox-guest-additions
+sudo dnf download --destdir /mnt/rpms --resolve --alldeps --arch=x86_64 --arch=noarch httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools chrony policycoreutils-python-utils gnome-remote-desktop xrdp xorgxrdp xrdp-selinux virtualbox-guest-additions
 ```
 
 各參數的意義（**Fedora 43 是 dnf5，選項名稱與舊版 dnf 不同；以下在 Fedora 43 容器中實測過，本輪實機沒有重跑**）：
@@ -163,10 +199,22 @@ sudo createrepo_c --database /mnt/rpms
 
 確認：
 
+套件數量：
+
 ```bash
-ls /mnt/rpms/*.rpm | wc -l       # 套件數量
-ls /mnt/rpms/repodata            # 應有 repomd.xml 與 primary／filelists 等檔案
-du -sh /mnt/rpms                 # 占用空間
+ls /mnt/rpms/*.rpm | wc -l
+```
+
+`repodata` 內容，應有 `repomd.xml` 與 primary／filelists 等檔案：
+
+```bash
+ls /mnt/rpms/repodata
+```
+
+占用空間：
+
+```bash
+du -sh /mnt/rpms
 ```
 
 ::: tip 需要多大空間
@@ -177,8 +225,14 @@ du -sh /mnt/rpms                 # 占用空間
 先下載到虛擬機內，再把**內容**複製到共用資料夾：
 
 ```bash
-sudo dnf download --destdir ~/rpm-repo --resolve --alldeps --arch=x86_64 --arch=noarch ...
+sudo dnf download --destdir ~/rpm-repo --resolve --alldeps --arch=x86_64 --arch=noarch httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools chrony policycoreutils-python-utils gnome-remote-desktop xrdp xorgxrdp xrdp-selinux virtualbox-guest-additions
+```
+
+```bash
 sudo createrepo_c --database ~/rpm-repo
+```
+
+```bash
 sudo cp -r ~/rpm-repo/. /mnt/rpms/
 ```
 :::
@@ -192,10 +246,12 @@ sudo cp -r ~/rpm-repo/. /mnt/rpms/
 離線套件庫沒有群組資料，`@xfce-desktop` 無法使用，請直接列出套件名稱：
 
 ```bash
-sudo dnf download --destdir /mnt/rpms \
-  --resolve --alldeps --arch=x86_64 --arch=noarch \
-  xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal \
-  xrdp xorgxrdp xrdp-selinux
+sudo dnf download --destdir /mnt/rpms --resolve --alldeps --arch=x86_64 --arch=noarch xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal xrdp xorgxrdp xrdp-selinux
+```
+
+加了套件之後，要重新產生中介資料：
+
+```bash
 sudo createrepo_c --database /mnt/rpms
 ```
 
@@ -234,7 +290,13 @@ VirtualBox 要把 USB 裝置直通給客體需要 Extension Pack，而試題未�
 
 ```bash
 sudo mkdir -p /mnt/rpms
+```
+
+```bash
 sudo mount -t vboxsf rpms /mnt/rpms
+```
+
+```bash
 ls /mnt/rpms | head
 ```
 
@@ -254,12 +316,10 @@ ls /mnt/rpms | head
 
 ![安裝前：mod_ssl 與 xrdp 未安裝，ping 回應 Network is unreachable](/img/rpm-03-before-offline.png)
 
+這同樣是**一個**指令，整行複製：
+
 ```bash
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
-  --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 \
-  httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools \
-  chrony policycoreutils-python-utils gnome-remote-desktop \
-  xrdp xorgxrdp xrdp-selinux
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools chrony policycoreutils-python-utils gnome-remote-desktop xrdp xorgxrdp xrdp-selinux
 ```
 
 若出現 `Problem: conflicting requests`（套件庫比已安裝的系統新），才在指令中加 `--allowerasing` 重跑；它會讓 dnf 自行移除或替換已安裝套件，建議拿掉 `-y`、看過清單再按 `y`。我們這次的環境就遇到了，詳見下面的說明。
@@ -287,10 +347,27 @@ sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
 
 安裝後驗證：
 
+套件版本：
+
 ```bash
 rpm -q httpd mod_ssl chrony xrdp virtualbox-guest-additions
+```
+
+Apache 版本：
+
+```bash
 /usr/sbin/httpd -v
+```
+
+chrony 版本：
+
+```bash
 chronyd --version
+```
+
+確認 `semanage` 與 `htpasswd` 找得到：
+
+```bash
 command -v semanage htpasswd
 ```
 
@@ -310,6 +387,7 @@ command -v semanage htpasswd
 
 - **在 Fedora 43 容器中測過**：下載、建立套件庫、斷網離線安裝（含 3.4 的 X11 套件）。
 - **在 Fedora 43 Workstation 實機（VirtualBox 客體，Server-01 上）測過**：`virtualbox-guest-additions` 已安裝、`vboxsf` 掛載、唯讀行為、重開機後掛載消失、關網路後用本地套件庫離線安裝第 6 節的指令（需要 `offline.gpgkey`；我們的環境另需 `--allowerasing`，實測 33 個套件），以及安裝後 httpd／chrony／gnome-remote-desktop 實際運作（見 [Linux-01 章](/guide/linux)）。
+- **排版變更**：本章把多行指令改成逐條、把 `\` 續行改成單行，指令內容完全沒變；改版後沒有在實機重跑。
 - **未實測**：第 1 節（建立 `RPM-Prep` 並在它上面 `dnf download`／`createrepo_c` 的整個流程在實機上沒跑過）、第 2.1–2.2 節的圖形介面、USB 搬移（第 4 節）、從 Notebook-01／WK-01 連入的部分、xrdp 方式 B（xrdp 套件裝好，服務沒有啟動測過）。
 
 ## 8. 常見問題

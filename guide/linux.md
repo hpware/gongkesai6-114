@@ -250,21 +250,46 @@ getent passwd Lab01                                     # shell 應為 /bin/bash
 
 ### 安裝 Apache 與 mod_ssl
 
-考場沒有對外網路時，`dnf install` 連不到映像站會直接失敗。請先照 [準備離線 RPM 套件](/guide/linux-rpm) 在自己的筆電上備妥含相依套件的本地套件庫，再回到本節安裝。
+套件有兩種來源，**擇一**：
 
-::: tip 套件從哪裡來
+- **Linux-01 連得上網際網路**：照 [線上安裝套件](/guide/linux-online)，`dnf install` 直接裝。
+- **考場沒有對外網路**（`dnf` 連不到映像站會直接失敗）：先照 [準備離線 RPM 套件](/guide/linux-rpm) 在自己的筆電上備妥含相依套件的本地套件庫，再回到本節安裝。
+
+下面每個安裝指令都給「線上／離線」兩種寫法，點上方分頁切換。**每個指令單獨打、看完輸出再打下一個。**
+
+::: tip 離線時套件從哪裡來
 `httpd`（含 `httpd-core`、`httpd-tools`）、`mod_ssl`、`mod_http2`、`fedora-logos-httpd`、`apr-util`、`mailcap` 等都已列在離線套件清單中，不需要在這裡另外下載。
 :::
 
-```bash
-# 共用資料夾掛在 /mnt/rpms（見「準備離線 RPM 套件」第 5 節）
-# offline.gpgkey 的原因見下方「實測：離線安裝」；若出現 conflicting requests 才需要加 --allowerasing
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
-  --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 \
-  httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools
+::: code-group
 
-sudo systemctl enable httpd     # 只設開機啟動，先不要 start（憑證還沒好）
+```bash [線上]
+sudo dnf install -y httpd mod_ssl
+```
+
+```bash [離線]
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools
+```
+
+:::
+
+離線寫法要先確認共用資料夾已掛在 `/mnt/rpms`（見 [準備離線 RPM 套件](/guide/linux-rpm) 第 5 節；重開機後不會保留）。`offline.gpgkey` 的原因見下方「實測：離線安裝」；出現 `conflicting requests` 才需要加 `--allowerasing`。
+
+只設開機啟動，**先不要 start**（憑證還沒好）：
+
+```bash
+sudo systemctl enable httpd
+```
+
+防火牆放行 HTTPS：
+
+```bash
 sudo firewall-cmd --permanent --add-service=https
+```
+
+重新載入防火牆規則：
+
+```bash
 sudo firewall-cmd --reload
 ```
 
@@ -510,9 +535,15 @@ curl https://www.ksvs.edu/ -o /dev/null -w "%{http_code}\n"    # 200 且無憑�
 
 實作環境當時是把預先下載的 RPM 檔複製到 `/tmp` 後離線安裝（建議改用 [準備離線 RPM 套件](/guide/linux-rpm) 的做法）：
 
+RPM 已放到 `/tmp` 時，直接安裝：
+
 ```bash
-# 在 Linux 上（RPM 已放到 /tmp）
 sudo dnf install -y --disablerepo='*' /tmp/mod_ssl-*.rpm
+```
+
+重新啟動 httpd：
+
+```bash
 sudo systemctl restart httpd
 ```
 
@@ -538,33 +569,116 @@ sudo systemctl restart httpd
 
 **方式 A：GNOME 內建 RDP（不需安裝 X11）**
 
+先安裝（Fedora 43 Workstation 通常已預先安裝，見下方實測；已安裝時 dnf 會說已安裝並跳過）：
+
+::: code-group
+
+```bash [線上]
+sudo dnf install -y gnome-remote-desktop
+```
+
+```bash [離線]
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 gnome-remote-desktop
+```
+
+:::
+
+啟用 RDP：
+
 ```bash
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms gnome-remote-desktop
 sudo grdctl --system rdp enable
+```
+
+改成 5555 埠：
+
+```bash
 sudo grdctl --system rdp set-port 5555
+```
+
+設定登入帳密：
+
+```bash
 sudo grdctl --system rdp set-credentials labadmin 'Skills@2025'
+```
 
-# GNOME 的 system RDP 需要 TLS 金鑰／憑證，否則連線會被拒絕
-# 目錄要先存在，套件裝好不一定會建立
+GNOME 的 system RDP 需要 TLS 金鑰／憑證，否則連線會被拒絕。憑證請用 KSVS-Root-CA 簽發的那張（題目第 6 項要求由 CA 提供遠端服務憑證），**不要用自簽**；把之前簽好的 `linux.crt`／`linux.key` 複製過來即可。
+
+目錄要先存在，套件裝好不一定會建立：
+
+```bash
 sudo mkdir -p /etc/gnome-remote-desktop
+```
 
-# 憑證請用 KSVS-Root-CA 簽發的那張（題目第 6 項要求由 CA 提供遠端服務憑證），
-# 不要用自簽；把之前簽好的 linux.crt／linux.key 複製過來即可
+複製憑證：
+
+```bash
 sudo cp /etc/pki/tls/certs/linux.crt /etc/gnome-remote-desktop/rdp-tls.crt
+```
+
+複製私鑰：
+
+```bash
 sudo cp /etc/pki/tls/private/linux.key /etc/gnome-remote-desktop/rdp-tls.key
+```
+
+把擁有者改成服務帳號：
+
+```bash
 sudo chown gnome-remote-desktop: /etc/gnome-remote-desktop/rdp-tls.*
+```
+
+私鑰只留擁有者可讀寫：
+
+```bash
 sudo chmod 600 /etc/gnome-remote-desktop/rdp-tls.key
+```
+
+指定 TLS 金鑰：
+
+```bash
 sudo grdctl --system rdp set-tls-key /etc/gnome-remote-desktop/rdp-tls.key
+```
+
+指定 TLS 憑證：
+
+```bash
 sudo grdctl --system rdp set-tls-cert /etc/gnome-remote-desktop/rdp-tls.crt
+```
 
-# 設定完成後要重新啟動服務，新的帳密才會生效（原因見下方實測）
+設定完成後要重新啟動服務，新的帳密才會生效（原因見下方實測）：
+
+```bash
 sudo systemctl restart gnome-remote-desktop
+```
 
-# 驗證：5555 要在聽、服務要是 active
+驗證：5555 要在聽：
+
+```bash
 sudo ss -lntp | grep 5555
+```
+
+服務要是 active：
+
+```bash
 systemctl status gnome-remote-desktop --no-pager | head -5
+```
+
+設為開機啟動：
+
+```bash
 sudo systemctl enable --now gnome-remote-desktop
-sudo firewall-cmd --permanent --add-port=5555/tcp && sudo firewall-cmd --reload
+```
+
+防火牆放行 5555（Fedora Workstation 預設區域已開 1025–65535，這行不一定需要，加了無害）：
+
+```bash
+sudo firewall-cmd --permanent --add-port=5555/tcp
+```
+
+重新載入防火牆規則：
+
+```bash
+sudo firewall-cmd --reload
 ```
 
 ::: details 實測紀錄（方式 A，Fedora 43，mstsc 從 Server-01 連入）
@@ -581,14 +695,47 @@ sudo firewall-cmd --permanent --add-port=5555/tcp && sudo firewall-cmd --reload
 
 **方式 B：安裝 X11 桌面搭配 xrdp**
 
+::: code-group
+
+```bash [線上]
+sudo dnf install -y xrdp xorgxrdp xrdp-selinux
+```
+
+```bash [離線]
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 xrdp xorgxrdp xrdp-selinux
+```
+
+:::
+
+需要 X11 桌面時，用套件名稱安裝（不要用 `@xfce-desktop` 群組，原因見下方說明）：
+
+::: code-group
+
+```bash [線上]
+sudo dnf install -y xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal
+```
+
+```bash [離線]
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal
+```
+
+:::
+
+啟動 xrdp 並設為開機啟動：
+
 ```bash
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
-  xrdp xorgxrdp xrdp-selinux
-# 需要 X11 桌面時，用套件名稱逐一安裝（不要用 @xfce-desktop 群組，原因見下方說明）
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms \
-  xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal
 sudo systemctl enable --now xrdp
+```
+
+改監聽 5555 埠：
+
+```bash
 sudo sed -i 's/^port=3389/port=5555/' /etc/xrdp/xrdp.ini
+```
+
+重新啟動 xrdp 讓新埠生效：
+
+```bash
 sudo systemctl restart xrdp
 ```
 
@@ -596,17 +743,17 @@ sudo systemctl restart xrdp
 `createrepo_c` **預設不產生群組（comps）中介資料**，所以 `dnf install --repofrompath=... @xfce-desktop` 會回 `No match for argument: xfce-desktop`。請改用套件名稱逐一安裝（僅在容器中測過）。下載指令見 [準備離線 RPM 套件](/guide/linux-rpm#_3-4-x11-桌面-xrdp-方式-b-才需要)。
 :::
 
-傳統 xrdp 設定與防火牆放行（方式 B 參考）：
+方式 B 的防火牆放行（安裝與埠設定在上面）：
+
+防火牆放行 5555：
 
 ```bash
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms xrdp xorgxrdp
-sudo systemctl enable --now xrdp
-
-# 改監聽埠 5555
-sudo sed -i 's/^port=3389/port=5555/' /etc/xrdp/xrdp.ini
-sudo systemctl restart xrdp
-
 sudo firewall-cmd --permanent --add-port=5555/tcp
+```
+
+重新載入防火牆規則：
+
+```bash
 sudo firewall-cmd --reload
 ```
 
@@ -624,25 +771,70 @@ sudo semanage port -a -t xrdp_port_t -p tcp 5555
 
 Linux-01 是 `time.ksvs.edu` 的時間伺服器，負責提供內網與 WAN 網段校時：
 
+::: code-group
+
+```bash [線上]
+sudo dnf install -y chrony
+```
+
+```bash [離線]
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 chrony
+```
+
+:::
+
+設定上游（考場若無網際網路，改成可達的 NTP，或用下面的 local stratum）：
+
 ```bash
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms chrony
-
-# 上游：考場若無網際網路，改成可達的 NTP 或下面改用 local stratum
 sudo sed -i 's/^pool .*/pool time.windows.com iburst/' /etc/chrony.conf
+```
 
-# 開放內網與 WAN 網段來校時
+開放內網網段來校時：
+
+```bash
 echo "allow 192.168.0.0/16" | sudo tee -a /etc/chrony.conf
+```
+
+開放 WAN 網段來校時：
+
+```bash
 echo "allow 120.118.0.0/16" | sudo tee -a /etc/chrony.conf
+```
 
+啟動並設為開機啟動：
+
+```bash
 sudo systemctl enable --now chronyd
-# 若剛改過設定，用 restart 才會重新載入
+```
+
+剛改過設定，用 restart 才會重新載入：
+
+```bash
 sudo systemctl restart chronyd
+```
 
+防火牆放行 NTP：
+
+```bash
 sudo firewall-cmd --permanent --add-service=ntp
-sudo firewall-cmd --reload
+```
 
-chronyc tracking      # 看這一台自己的時間狀態
-sudo ss -lunp | grep 123   # 確認有在監聽 123/UDP
+重新載入防火牆規則：
+
+```bash
+sudo firewall-cmd --reload
+```
+
+看這一台自己的時間狀態：
+
+```bash
+chronyc tracking
+```
+
+確認有在監聽 123/UDP：
+
+```bash
+sudo ss -lunp | grep 123
 ```
 
 實測（沒有網際網路）：`chronyd` 啟動後 `chronyc tracking` 是 `Stratum 0`、`Leap status : Not synchronised`（沒有任何上游可用），`ss -lunp` 看到 `chronyd` 監聽 123/udp；`firewall-cmd --permanent --add-service=ntp` 印 `success`。
@@ -652,20 +844,39 @@ sudo ss -lunp | grep 123   # 確認有在監聽 123/UDP
 ::: warning 無對外網路時的離線設定
 考場通常沒有對外網路（本指南實作環境亦同）。將上游伺服器註解掉，並改用 `local stratum 10` 以本機時鐘提供校時，Windows 用戶端同樣能對 `time.ksvs.edu` 同步時間：
 
+第 1 步：把 pool／server 註解掉（不要留著抓不到的上游）：
+
 ```bash
-# 1. 把 pool/server 註解掉（不要留著抓不到的上游）
 sudo sed -i 's/^pool /#pool /; s/^server /#server /' /etc/chrony.conf
+```
 
-# 2. 讓這一台用自己的時鐘當來源
+第 2 步：讓這一台用自己的時鐘當來源：
+
+```bash
 echo "local stratum 10" | sudo tee -a /etc/chrony.conf
+```
 
+重新啟動 chronyd：
+
+```bash
 sudo systemctl restart chronyd
+```
 
-# 3. 手動把時間設成正確值（考場會給你現在的標準時間）
+第 3 步：手動把時間設成正確值（考場會給你現在的標準時間）：
+
+```bash
 sudo date -s "2026-12-01 09:00:00"
+```
 
-# 4. 確認 chronyd 接受這個時間
+第 4 步：確認 chronyd 接受這個時間：
+
+```bash
 sudo chronyc makestep
+```
+
+查看狀態：
+
+```bash
 chronyc tracking
 ```
 
@@ -706,6 +917,8 @@ w32tm /stripchart /computer:time.ksvs.edu /samples:3 /dataonly
 | Server-01 轉送未啟用時 ping / DNS | 已實測會失敗；執行 [系統基本設定](/guide/system-basics) 的轉送指令後正常 |
 | `Lab01`–`Lab70`（70 個、shell `/bin/bash`） | 已實測 |
 | 離線 `dnf install`（mod_ssl 等） | 已實測，需 `offline.gpgkey`；`--allowerasing` 只在套件庫比系統新（`conflicting requests`）時才需要 |
+| 線上 `dnf install`（分頁「線上」） | **實機未實測**（實驗環境 WAN 沒有網際網路）；容器中套件名稱可解析，模擬光碟狀態預覽 `mod_ssl` 為純升級，見 [線上安裝套件](/guide/linux-online) |
+| 本章安裝與服務指令改成逐條（4～6 節） | 只改排版，指令內容不變；改版後**沒有在實機重跑** |
 | 向 `KSVS-Root-CA` 申請憑證（/certsrv 網頁）、Apache HTTPS、`update-ca-trust` | 已實測；SAN、發行者正確，信任後 `www.ksvs.edu` 回 200 |
 | 帳密 + `Require ip` 存取控制 | 已用 Linux-01、Server-01 實測（403／200／401），**WK-01 → 200 未實測** |
 | GNOME 遠端桌面 5555（Server-01 `mstsc`） | 已實測可登入 `Lab01` |
