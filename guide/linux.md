@@ -250,30 +250,19 @@ getent passwd Lab01                                     # shell 應為 /bin/bash
 
 ### 安裝 Apache 與 mod_ssl
 
-套件有兩種來源，**擇一**：
+考場沒有對外網路，`dnf install` 連不到映像站會直接失敗，所以套件一律從**本地套件庫**離線安裝。套件庫要先在有網際網路的筆電上備好：下載與建庫見 [RPM 套件（一）線上](/guide/linux-rpm)，帶進考場、掛給 Linux-01 並離線安裝見 [RPM 套件（二）離線](/guide/linux-rpm-offline)。
 
-- **Linux-01 連得上網際網路**：照 [線上安裝套件](/guide/linux-online)，`dnf install` 直接裝。
-- **考場沒有對外網路**（`dnf` 連不到映像站會直接失敗）：先照 [準備離線 RPM 套件](/guide/linux-rpm) 在自己的筆電上備妥含相依套件的本地套件庫，再回到本節安裝。
+本章的安裝指令都是離線寫法，**每個指令單獨打、看完輸出再打下一個**。
 
-下面每個安裝指令都給「線上／離線」兩種寫法，點上方分頁切換。**每個指令單獨打、看完輸出再打下一個。**
-
-::: tip 離線時套件從哪裡來
+::: tip 套件從哪裡來
 `httpd`（含 `httpd-core`、`httpd-tools`）、`mod_ssl`、`mod_http2`、`fedora-logos-httpd`、`apr-util`、`mailcap` 等都已列在離線套件清單中，不需要在這裡另外下載。
 :::
 
-::: code-group
-
-```bash [線上]
-sudo dnf install -y httpd mod_ssl
-```
-
-```bash [離線]
+```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools
 ```
 
-:::
-
-離線寫法要先確認共用資料夾已掛在 `/mnt/rpms`（見 [準備離線 RPM 套件](/guide/linux-rpm) 第 5 節；重開機後不會保留）。`offline.gpgkey` 的原因見下方「實測：離線安裝」；出現 `conflicting requests` 才需要加 `--allowerasing`。
+安裝前先確認共用資料夾已掛在 `/mnt/rpms`（見 [離線章](/guide/linux-rpm-offline) 第 2 節；重開機後不會保留）。`offline.gpgkey` 的原因見下方「實測：離線安裝」；出現 `conflicting requests` 才需要加 `--allowerasing`。
 
 只設開機啟動，**先不要 start**（憑證還沒好）：
 
@@ -294,9 +283,9 @@ sudo firewall-cmd --reload
 ```
 
 ::: details 實測：離線安裝（網路關閉）的三個錯誤
-在剛裝好的 Fedora 43 上關閉網路，只用本地套件庫，照原本的指令（沒有 `--allowerasing`、沒有 `gpgkey`；實測用的是 [準備離線 RPM 套件](/guide/linux-rpm) 第 6 節的完整套件清單，不是上面這行的 7 個套件）依序遇到：
+在剛裝好的 Fedora 43 上關閉網路，只用本地套件庫，照原本的指令（沒有 `--allowerasing`、沒有 `gpgkey`；實測用的是 [離線章](/guide/linux-rpm-offline) 第 3 節的完整套件清單，不是上面這行的 7 個套件）依序遇到：
 
-1. `Curl error (37): Could not read a file:// file for file:///mnt/rpms/repodata/…`，接著 `No match for argument: mod_ssl`。原因是套件庫的 `repodata` 檔名被截短（本次測試用的光碟映像把長檔名截成 64 字元），與 `repomd.xml` 記的檔名對不上；這是套件庫製作問題，不是安裝步驟的問題。處理方式見 [準備離線 RPM 套件](/guide/linux-rpm) 的 FAQ。
+1. `Curl error (37): Could not read a file:// file for file:///mnt/rpms/repodata/…`，接著 `No match for argument: mod_ssl`。原因是套件庫的 `repodata` 檔名被截短（本次測試用的光碟映像把長檔名截成 64 字元），與 `repomd.xml` 記的檔名對不上；這是套件庫製作問題，不是安裝步驟的問題。處理方式見 [離線章](/guide/linux-rpm-offline#_5-常見問題) 的常見問題。
 2. 檔名修好後出現 `conflicting requests`：套件庫裡的 `httpd-core` / `mod_ssl` 2.4.69 需要 `pcre2` 10.47，而已安裝的 `pcre2-utf16` 是 10.46、要求 `pcre2-syntax = 10.46`。原因是備好套件庫的電腦比安裝光碟新，**這是我們這次環境的情形，不一定每個人都會遇到**；若沒有出現這個錯誤就不需要 `--allowerasing`。加 `--allowerasing` 後 dnf 移除 `pcre2-utf16` 並把 pcre2 升級，交易才能進行；同一次交易還替換了數十個已安裝套件（畫面共 72 筆 `Removing`，含 httpd、dbus、selinux-policy-targeted、qt 等舊版）。它會讓 dnf 自行移除套件，建議重跑時拿掉 `-y`、看過清單再按 `y`。
 3. 下載完成後 `Transaction failed: Signature verification failed … The repository does not have any OpenPGP keys configured.`。用 `--repofrompath` 臨時建立的套件庫沒有設定金鑰，加上 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64`（Fedora 內建的金鑰檔）後 `Complete!`。不要用 `--nogpgcheck` 代替。
 
@@ -533,7 +522,7 @@ curl https://www.ksvs.edu/ -o /dev/null -w "%{http_code}\n"    # 200 且無憑�
 
 ### 離線安裝 `mod_ssl` 實測紀錄
 
-實作環境當時是把預先下載的 RPM 檔複製到 `/tmp` 後離線安裝（建議改用 [準備離線 RPM 套件](/guide/linux-rpm) 的做法）：
+實作環境當時是把預先下載的 RPM 檔複製到 `/tmp` 後離線安裝（建議改用 [離線章](/guide/linux-rpm-offline) 的做法）：
 
 RPM 已放到 `/tmp` 時，直接安裝：
 
@@ -571,17 +560,9 @@ sudo systemctl restart httpd
 
 先安裝（Fedora 43 Workstation 通常已預先安裝，見下方實測；已安裝時 dnf 會說已安裝並跳過）：
 
-::: code-group
-
-```bash [線上]
-sudo dnf install -y gnome-remote-desktop
-```
-
-```bash [離線]
+```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 gnome-remote-desktop
 ```
-
-:::
 
 啟用 RDP：
 
@@ -695,31 +676,15 @@ sudo firewall-cmd --reload
 
 **方式 B：安裝 X11 桌面搭配 xrdp**
 
-::: code-group
-
-```bash [線上]
-sudo dnf install -y xrdp xorgxrdp xrdp-selinux
-```
-
-```bash [離線]
+```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 xrdp xorgxrdp xrdp-selinux
 ```
 
-:::
-
 需要 X11 桌面時，用套件名稱安裝（不要用 `@xfce-desktop` 群組，原因見下方說明）：
 
-::: code-group
-
-```bash [線上]
-sudo dnf install -y xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal
-```
-
-```bash [離線]
+```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 xfce4-session xfwm4 xfdesktop Thunar xfce4-panel xfce4-settings xfce4-terminal
 ```
-
-:::
 
 啟動 xrdp 並設為開機啟動：
 
@@ -740,7 +705,7 @@ sudo systemctl restart xrdp
 ```
 
 ::: warning 離線環境不要用 `@xfce-desktop` 群組安裝
-`createrepo_c` **預設不產生群組（comps）中介資料**，所以 `dnf install --repofrompath=... @xfce-desktop` 會回 `No match for argument: xfce-desktop`。請改用套件名稱逐一安裝（僅在容器中測過）。下載指令見 [準備離線 RPM 套件](/guide/linux-rpm#_3-4-x11-桌面-xrdp-方式-b-才需要)。
+`createrepo_c` **預設不產生群組（comps）中介資料**，所以 `dnf install --repofrompath=... @xfce-desktop` 會回 `No match for argument: xfce-desktop`。請改用套件名稱逐一安裝（僅在容器中測過）。下載指令見 [線上章 3.4 節](/guide/linux-rpm#_3-4-x11-桌面-xrdp-方式-b-才需要)。
 :::
 
 方式 B 的防火牆放行（安裝與埠設定在上面）：
@@ -771,17 +736,9 @@ sudo semanage port -a -t xrdp_port_t -p tcp 5555
 
 Linux-01 是 `time.ksvs.edu` 的時間伺服器，負責提供內網與 WAN 網段校時：
 
-::: code-group
-
-```bash [線上]
-sudo dnf install -y chrony
-```
-
-```bash [離線]
+```bash
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 chrony
 ```
-
-:::
 
 設定上游（考場若無網際網路，改成可達的 NTP，或用下面的 local stratum）：
 
@@ -917,8 +874,7 @@ w32tm /stripchart /computer:time.ksvs.edu /samples:3 /dataonly
 | Server-01 轉送未啟用時 ping / DNS | 已實測會失敗；執行 [系統基本設定](/guide/system-basics) 的轉送指令後正常 |
 | `Lab01`–`Lab70`（70 個、shell `/bin/bash`） | 已實測 |
 | 離線 `dnf install`（mod_ssl 等） | 已實測，需 `offline.gpgkey`；`--allowerasing` 只在套件庫比系統新（`conflicting requests`）時才需要 |
-| 線上 `dnf install`（分頁「線上」） | **實機未實測**（實驗環境 WAN 沒有網際網路）；容器中套件名稱可解析，模擬光碟狀態預覽 `mod_ssl` 為純升級，見 [線上安裝套件](/guide/linux-online) |
-| 本章安裝與服務指令改成逐條（4～6 節） | 只改排版，指令內容不變；改版後**沒有在實機重跑** |
+| 安裝與服務指令改成逐條（4～6 節） | 只改排版，指令內容不變；改版後**沒有在實機重跑** |
 | 向 `KSVS-Root-CA` 申請憑證（/certsrv 網頁）、Apache HTTPS、`update-ca-trust` | 已實測；SAN、發行者正確，信任後 `www.ksvs.edu` 回 200 |
 | 帳密 + `Require ip` 存取控制 | 已用 Linux-01、Server-01 實測（403／200／401），**WK-01 → 200 未實測** |
 | GNOME 遠端桌面 5555（Server-01 `mstsc`） | 已實測可登入 `Lab01` |

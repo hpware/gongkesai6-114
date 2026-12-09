@@ -96,7 +96,7 @@ w32tm /query /status
 ### Linux-01（Fedora）：提供 NTP 服務
 
 ```bash
-# 無 Internet 時改用離線套件庫（套件準備見「準備離線 RPM 套件」章）
+# 無 Internet 時改用離線套件庫（套件準備見「RPM 套件（一）線上」與「（二）離線」兩章）
 sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms chrony
 
 # 無對外網路時：不要留抓不到的上游，改用本機時鐘當來源（同 Linux 章 §6）

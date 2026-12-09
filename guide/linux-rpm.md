@@ -1,13 +1,9 @@
-# 準備離線 RPM 套件
+# RPM 套件（一）線上：下載並建立套件庫
 
 ::: info 本章對應
-第 4、6、8、9 項的**前置作業**：考場沒有對外網路，`dnf` 連不到映像站就直接失敗，必須先把 RPM 與相依套件備妥。本章在自己的 Windows 筆電上完成準備，再透過 VirtualBox 共用資料夾把檔案交給 Linux-01。
+第 4、6、8、9 項的**前置作業（線上部分）**：考場沒有對外網路，`dnf` 連不到映像站就直接失敗，所以要先在**有網際網路**的自己的 Windows 筆電上，把 RPM 與相依套件下載下來並建成本地套件庫。本章只做「下載」；帶進考場、掛給 Linux-01 並離線安裝，見 [RPM 套件（二）離線：在考場安裝](/guide/linux-rpm-offline)。
 
 **這一章要在考前、在自己的筆電上做**，不要等到考場才下載。
-:::
-
-::: tip 有網際網路時
-Linux-01 連得上網際網路（在家練習、或主辦單位允許）時，可以直接線上安裝，不必做本地套件庫，見 [線上安裝套件](/guide/linux-online)。本章是離線版。
 :::
 
 ::: tip 一次只打一個指令
@@ -20,14 +16,14 @@ Linux-01 連得上網際網路（在家練習、或主辦單位允許）時，�
 
 ## 0. 整體流程
 
-| 步驟 | 在哪台機器 | 做什麼 | 本章驗證狀態 |
-| --- | --- | --- | --- |
-| 1 | 自己的 Windows 筆電（有網際網路） | 安裝 VirtualBox，建立同版本 Fedora 虛擬機 | 未實測 |
-| 2 | 同上 | 建立指向 Windows「下載」資料夾的共用資料夾 | 未實測 |
-| 3 | 上述 Fedora 虛擬機的終端機 | 下載含相依的 RPM，並建立本地套件庫 | 指令已實測 |
-| 4 | Windows 筆電 | 把整個資料夾複製到 USB 隨身碟 | 未實測 |
-| 5 | 考場 Server-01（Windows Server） | USB → 硬碟 → 掛成 Linux-01 的共用資料夾 | 共用資料夾部分已實測（USB 未實測） |
-| 6 | Linux-01 的終端機 | 用本地套件庫離線安裝 | 已在 Fedora 43 實機實測（需 `offline.gpgkey`；套件庫比系統新時另需 `--allowerasing`，見第 6 節） |
+| 步驟 | 在哪台機器 | 做什麼 | 在哪一章 | 驗證狀態 |
+| --- | --- | --- | --- | --- |
+| 1 | 自己的 Windows 筆電（有網際網路） | 安裝 VirtualBox，建立同版本 Fedora 虛擬機 | 本章 | 未實測 |
+| 2 | 同上 | 建立指向 Windows「下載」資料夾的共用資料夾 | 本章 | 未實測 |
+| 3 | 上述 Fedora 虛擬機的終端機 | 下載含相依的 RPM，並建立本地套件庫 | 本章 | 指令已在容器實測 |
+| 4 | Windows 筆電 | 把整個資料夾複製到 USB 隨身碟 | 本章 | 未實測 |
+| 5 | 考場 Server-01（Windows Server） | USB → 硬碟 → 掛成 Linux-01 的共用資料夾 | [離線章](/guide/linux-rpm-offline) | 共用資料夾部分已實測（USB 未實測） |
+| 6 | Linux-01 的終端機 | 用本地套件庫離線安裝 | [離線章](/guide/linux-rpm-offline) | 已在 Fedora 43 實機實測 |
 
 ::: tip 為什麼要「同版本、同架構」
 RPM 綁定發行版與架構。本指南的 Linux-01 是 **Fedora 43 Workstation x86_64**，所以準備用的虛擬機也必須是 Fedora 43 x86_64。用 Fedora 42、aarch64 或 RHEL 系下載的套件，到了 Linux-01 會出現相依衝突或根本無法安裝。
@@ -173,7 +169,7 @@ sudo dnf download --destdir /mnt/rpms --resolve --alldeps --arch=x86_64 --arch=n
 | `--arch=x86_64 --arch=noarch` | 只要這兩種架構。**`--arch` 要重複寫，不能用逗號串成 `x86_64,noarch`**（會回 `Unsupported architecture`） |
 
 ::: warning 下載機比安裝光碟新時，Linux-01 會出現相依衝突
-實測：套件庫是在比安裝光碟新的 Fedora 43 上下載的，裡面的 `httpd-core`／`mod_ssl` 為 2.4.69，需要 `pcre2` 10.47；但 Linux-01 是用安裝光碟裝的，已安裝的 `pcre2-utf16` 是 10.46，離線安裝時就會 `conflicting requests`。處理方式見第 6 節的 `--allowerasing`。若想避免，可讓 `RPM-Prep` 的版本與考場安裝光碟一致（**先不要 `dnf upgrade`**），但這個做法**未實測**。
+實測：套件庫是在比安裝光碟新的 Fedora 43 上下載的，裡面的 `httpd-core`／`mod_ssl` 為 2.4.69，需要 `pcre2` 10.47；但 Linux-01 是用安裝光碟裝的，已安裝的 `pcre2-utf16` 是 10.46，離線安裝時就會 `conflicting requests`。處理方式見 [離線章第 3 節](/guide/linux-rpm-offline#_3-離線安裝) 的 `--allowerasing`。若想避免，可讓 `RPM-Prep` 的版本與考場安裝光碟一致（**先不要 `dnf upgrade`**），但這個做法**未實測**。
 :::
 
 清單即 Linux 章會安裝的套件：HTTPS 站台、時間伺服器（`chrony`）、`semanage`、遠端桌面，以及共用資料夾工具。要加裝其他套件，把名稱補在同一行後面。
@@ -238,7 +234,7 @@ sudo cp -r ~/rpm-repo/. /mnt/rpms/
 :::
 
 ::: warning `repodata` 檔名不能被截短
-`repodata` 裡的檔案名稱很長（`<64 位 SHA>-primary.xml.zst`），`repomd.xml` 用完整檔名指向它們。實測我們用光碟映像（ISO）搬運套件庫時，長檔名被截成 64 字元（只剩 SHA 加副檔名片段），`dnf` 讀取時就失敗（見第 8 節 `Curl error (37)`）。用 USB 隨身碟（FAT32／exFAT／NTFS）一般會保留長檔名，**這點未用 USB 實測**；複製完請務必用 `ls /mnt/rpms/repodata` 對照 `repomd.xml` 裡的 `href`。
+`repodata` 裡的檔案名稱很長（`<64 位 SHA>-primary.xml.zst`），`repomd.xml` 用完整檔名指向它們。實測我們用光碟映像（ISO）搬運套件庫時，長檔名被截成 64 字元（只剩 SHA 加副檔名片段），`dnf` 讀取時就失敗（見 [離線章第 5 節](/guide/linux-rpm-offline#_5-常見問題) 的 `Curl error (37)`）。用 USB 隨身碟（FAT32／exFAT／NTFS）一般會保留長檔名，**這點未用 USB 實測**；複製完請務必用 `ls /mnt/rpms/repodata` 對照 `repomd.xml` 裡的 `href`。
 :::
 
 ### 3.4 X11 桌面／xrdp（方式 B 才需要）
@@ -255,154 +251,35 @@ sudo dnf download --destdir /mnt/rpms --resolve --alldeps --arch=x86_64 --arch=n
 sudo createrepo_c --database /mnt/rpms
 ```
 
-## 4. 把資料夾複製到考場伺服器
+## 4. 複製到 USB 隨身碟
 
 ::: warning 本節未實測
 檔案搬移是一般 Windows 操作，本章未實機驗證。
 :::
 
-1. 將 USB 隨身碟接到筆電，把整個 `rpm-repo` 資料夾複製進去（**要包含 `repodata`**）。
-2. 到考場後，把 `rpm-repo` 從 USB 複製到 Server-01 本機硬碟，例如 `C:\rpm-repo`。
-3. 複製完成再用檔案總管確認 `repodata` 資料夾與其中的 `repomd.xml` 都在。
+把整個 `rpm-repo` 資料夾複製到 USB 隨身碟，**要包含 `repodata`**。複製完用檔案總管確認 `repodata` 資料夾與其中的 `repomd.xml` 都在。
+
+到考場後的步驟（USB → Server-01 → Linux-01 → 離線安裝）見 [RPM 套件（二）離線：在考場安裝](/guide/linux-rpm-offline)。
 
 ::: tip 為什麼不直接把 USB 直通給虛擬機
-VirtualBox 要把 USB 裝置直通給客體需要 Extension Pack，而試題未要求、考場也不一定提供。本章改用「USB 複製到硬碟 → 硬碟資料夾掛成共用資料夾」，只用到 VirtualBox 內建功能。
+VirtualBox 要把 USB 裝置直通給客體需要 Extension Pack，而試題未要求、考場也不一定提供。本指南改用「USB 複製到硬碟 → 硬碟資料夾掛成共用資料夾」，只用到 VirtualBox 內建功能。
 :::
 
-## 5. 在 Server-01 把資料夾掛給 Linux-01
+## 5. 哪些測過、哪些沒測
 
-::: warning 本節未實測
-共用資料夾的圖形介面操作本章未實機驗證。
-:::
+- **在 Fedora 43 容器中測過**：下載、建立套件庫（含 3.4 的 X11 套件）。
+- **排版變更**：把多行指令改成逐條、把 `\` 續行改成單行，指令內容完全沒變；改版後沒有重跑。
+- **未實測**：第 1 節（建立 `RPM-Prep` 並在它上面 `dnf download`／`createrepo_c` 的整個流程在實機上沒跑過）、第 2.1–2.2 節的圖形介面、USB 搬移（第 4 節）。
+- 掛載共用資料夾與離線安裝的實機結果在 [離線章](/guide/linux-rpm-offline)。
 
-1. 先在 Server-01 將 Linux-01 **關機**。
-2. **VirtualBox 管理員 → Linux-01 → 設定 → 共用資料夾 → 新增**：
-
-   | 欄位 | 值 |
-   | --- | --- |
-   | 資料夾路徑 | `C:\rpm-repo` |
-   | 資料夾名稱 | `rpms` |
-   | 自動掛載 | 不勾選 |
-   | 設為永久 | 勾選 |
-   | 唯讀 | 可勾選（伺服器上只需讀取） |
-
-3. 開機進入 Linux-01，在**Fedora 終端機**掛載並確認看得到檔案：
-
-```bash
-sudo mkdir -p /mnt/rpms
-```
-
-```bash
-sudo mount -t vboxsf rpms /mnt/rpms
-```
-
-```bash
-ls /mnt/rpms | head
-```
-
-實測：`mount` 無輸出、結束碼 0；`ls` 看到 `*.rpm` 與 `repodata`；`mount | grep vboxsf` 顯示類型 `vboxsf`；唯讀共用資料夾寫入會得到 `Read-only file system`。（圖形介面新增共用資料夾的操作本章仍未走過。）
-
-![Linux-01 終端機：virtualbox-guest-additions 已安裝、掛載結束碼 0，列出前幾個 RPM 檔](/img/rpm-01-mount.png)
-
-![Linux-01 終端機：517 個 RPM、repodata 清單、664M，寫入得到 Read-only file system](/img/rpm-02-share-content.png)
-
-::: warning 上圖的 `repodata` 檔名是**被截短的錯誤狀態**
-截圖當時套件庫經由 ISO 搬運，檔名只剩雜湊值與副檔名；正常應像 `<雜湊值>-primary.xml.zst`。這會讓第 6 節出現 `Curl error (37)`，處理方式見第 8 節。
-:::
-
-## 6. 離線安裝
-
-在 Linux-01 的終端機，讓 `dnf` 只使用這個資料夾。下圖是我們安裝前的狀態：`mod_ssl`、`xrdp` 尚未安裝，網路不通。
-
-![安裝前：mod_ssl 與 xrdp 未安裝，ping 回應 Network is unreachable](/img/rpm-03-before-offline.png)
-
-這同樣是**一個**指令，整行複製：
-
-```bash
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 httpd mod_ssl mod_http2 fedora-logos-httpd apr-util mailcap httpd-tools chrony policycoreutils-python-utils gnome-remote-desktop xrdp xorgxrdp xrdp-selinux
-```
-
-若出現 `Problem: conflicting requests`（套件庫比已安裝的系統新），才在指令中加 `--allowerasing` 重跑；它會讓 dnf 自行移除或替換已安裝套件，建議拿掉 `-y`、看過清單再按 `y`。我們這次的環境就遇到了，詳見下面的說明。
-
-::: details 實測：不加 `--allowerasing`／`gpgkey` 會發生什麼（Fedora 43 實機，網路關閉）
-1. 套件庫檔名完整後，直接照舊指令安裝會 `Problem: conflicting requests`：`mod_ssl`／`httpd-core` 2.4.69 需要 `pcre2` 10.47，已安裝的 `pcre2-utf16` 10.46 又要求 `pcre2-syntax = 10.46`。這是我們這次「套件庫比安裝光碟新」造成的，不一定每個人都會遇到。加 `--allowerasing` 後，dnf 移除 `pcre2-utf16` 並升級 pcre2，下載 33 個套件完成；同一次交易畫面共 72 筆 `Removing`（含 httpd、dbus、selinux-policy-targeted、qt 等舊版被替換）。
-
-   ![dnf 回報 conflicting requests：pcre2-syntax 10.46 與 10.47 衝突](/img/rpm-04-conflict.png)
-
-2. 下載完成後 `Transaction failed: Signature verification failed. OpenPGP check for package mod_ssl … from repo offline has failed: The repository does not have any OpenPGP keys configured.`。加上 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64` 後出現 `Complete!`。**不要用 `--nogpgcheck` 跳過驗證**。
-
-   ![33 個套件讀取完畢後 Signature verification failed：offline 套件庫沒有 OpenPGP 金鑰](/img/rpm-05-gpg-fail.png)
-
-   ![加上 offline.gpgkey 後交易結束並顯示 Complete!](/img/rpm-06-complete.png)
-
-3. 結束時有 libselinux 的 `Regex version mismatch` 警告（pcre2 在同一次交易中升級），不影響安裝結果。
-
-另外，我們這片 Live ISO（`Fedora-Workstation-Live-43-1.6`；其他來源的光碟未確認）裝好後本來就有 `httpd`、`httpd-tools`、`mod_http2`、`apr-util`、`mailcap`、`fedora-logos-httpd`、`chrony`、`gnome-remote-desktop`、`policycoreutils-python-utils`；實際新裝的只有 `mod_ssl`、`xrdp`、`xorgxrdp`、`xrdp-selinux`，加上因相依而升級的套件。
-:::
-
-::: warning 要用 `--repofrompath`，不要用 `*.rpm`
-- 若改用 `/etc/yum.repos.d/` 內啟用中的本地套件庫，`--disablerepo='*'` 會連它一起停用，出現 `No match for argument: httpd`。
-- `dnf install /mnt/rpms/*.rpm` 會把互相衝突的套件一起安裝而失敗。
-:::
-
-安裝後驗證：
-
-套件版本：
-
-```bash
-rpm -q httpd mod_ssl chrony xrdp virtualbox-guest-additions
-```
-
-Apache 版本：
-
-```bash
-/usr/sbin/httpd -v
-```
-
-chrony 版本：
-
-```bash
-chronyd --version
-```
-
-確認 `semanage` 與 `htpasswd` 找得到：
-
-```bash
-command -v semanage htpasswd
-```
-
-![安裝後驗證：各套件版本、Apache 2.4.69、chrony 4.8、semanage 與 htpasswd 路徑](/img/rpm-07-verify.png)
-
-實測 `rpm -q` 的輸出是 `httpd-2.4.69-1.fc43`、`mod_ssl-2.4.69-1.fc43`、`chrony-4.8-1.fc43`、`xrdp-0.10.6.1-3.fc43`、`virtualbox-guest-additions-7.1.8-2.fc43`（版本以你下載到的為準）；`semanage` 與 `htpasswd` 都找得到；`pcre2-utf16` 已被移除。
-
-後續設定（憑證、`htpasswd`、虛擬主機、`chrony.conf`）請接回 [Linux-01 章](/guide/linux)。
-
-::: tip 安裝後第一次 `httpd -t` 報錯是正常的
-實測（`mod_ssl` 剛裝好、httpd 還沒啟動過時），`httpd -t` 輸出 `AH00526: Syntax error on line 101 of /etc/httpd/conf.d/ssl.conf: SSLCertificateFile: file '/etc/pki/tls/certs/localhost.crt' does not exist or is empty`。這是 `mod_ssl` 預設 `ssl.conf` 去找 `localhost.crt`，而這個檔案由 `httpd-init.service` 在 **httpd 第一次啟動時**才產生，不是套件損壞。
-
-**憑證步驟做完並不會讓它消失**；要先 `sudo systemctl enable --now httpd` 啟動過一次，之後 `httpd -t` 才會印 `Syntax OK`（外加一行可忽略的 `AH00558` 主機名稱警告）。詳見 [Linux-01 章](/guide/linux) 的「檢查設定、啟動、驗證」。
-:::
-
-## 7. 哪些測過、哪些沒測
-
-- **在 Fedora 43 容器中測過**：下載、建立套件庫、斷網離線安裝（含 3.4 的 X11 套件）。
-- **在 Fedora 43 Workstation 實機（VirtualBox 客體，Server-01 上）測過**：`virtualbox-guest-additions` 已安裝、`vboxsf` 掛載、唯讀行為、重開機後掛載消失、關網路後用本地套件庫離線安裝第 6 節的指令（需要 `offline.gpgkey`；我們的環境另需 `--allowerasing`，實測 33 個套件），以及安裝後 httpd／chrony／gnome-remote-desktop 實際運作（見 [Linux-01 章](/guide/linux)）。
-- **排版變更**：本章把多行指令改成逐條、把 `\` 續行改成單行，指令內容完全沒變；改版後沒有在實機重跑。
-- **未實測**：第 1 節（建立 `RPM-Prep` 並在它上面 `dnf download`／`createrepo_c` 的整個流程在實機上沒跑過）、第 2.1–2.2 節的圖形介面、USB 搬移（第 4 節）、從 Notebook-01／WK-01 連入的部分、xrdp 方式 B（xrdp 套件裝好，服務沒有啟動測過）。
-
-## 8. 常見問題
+## 6. 常見問題
 
 | 症狀 | 原因 | 處理 |
 | --- | --- | --- |
-| `No match for argument: httpd` | `--disablerepo='*'` 把本地 `file://` 套件庫也停用了 | 改用 `--repofrompath=offline,/mnt/rpms`，或 `.repo` 設 `enabled=0` 再用 `--enablerepo` |
 | `Unsupported architecture "x86_64,noarch"` | `--arch` 不接受逗號串接 | 改寫成 `--arch=x86_64 --arch=noarch` |
 | 下載因 `No package ... available` 中止 | Fedora 43 沒有這個套件名稱 | 加 `--skip-unavailable` 或修正名稱 |
-| `No match for argument: xfce-desktop` | `createrepo_c` 預設不產生 comps 群組中介資料 | 改用套件名稱逐一安裝（見 §3.4） |
-| 安裝時 `nothing provides ...` | 下載時沒帶 `--resolve`，或漏了 `--alldeps` | 重新下載並補這兩個參數 |
+| 之後安裝時 `nothing provides ...` | 下載時沒帶 `--resolve`，或漏了 `--alldeps` | 重新下載並補這兩個參數 |
+| 下載的套件在 Linux-01 上相依衝突 | 準備機與考場機器版本或架構不同 | 準備機改用同版本 Fedora 43 x86_64 重新下載 |
+| 寫入 `/mnt/rpms` 出現 `Read-only file system` | 共用資料夾設成唯讀 | 要寫入就用可寫入的共用資料夾（準備機那一側不要勾唯讀） |
 | `mount: unknown filesystem type 'vboxsf'` | 客體沒載入模組 | `sudo modprobe vboxsf` 後再掛載 |
 | 看不到共用資料夾內容 | 重開機後尚未掛載 | 重新執行 `sudo mount -t vboxsf rpms /mnt/rpms` |
-| 下載的套件在 Linux-01 上相依衝突 | 準備機與考場機器版本或架構不同 | 準備機改用同版本 Fedora 43 x86_64 重新下載 |
-| `Curl error (37): Could not read a file:// file for file:///mnt/rpms/repodata/…`，接著 `No match for argument` | `repodata` 檔名被截短（實測是用 ISO 搬運，長檔名被截成 64 字元），與 `repomd.xml` 的 `href` 對不上 | 把 `repodata` 裡的檔案改回 `repomd.xml` 裡寫的完整名稱，或重新複製（用會保留長檔名的方式），再執行安裝 |
-| `Problem: conflicting requests … pcre2-syntax` | 套件庫比 Linux-01 已安裝的版本新（`pcre2` 10.47 vs 10.46） | 指令加 `--allowerasing` |
-| `Signature verification failed … does not have any OpenPGP keys configured` | `--repofrompath` 建立的臨時套件庫沒有金鑰設定 | 加 `--setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64` |
-| 寫入 `/mnt/rpms` 出現 `Read-only file system` | 共用資料夾設成唯讀 | 預期行為；要寫入就用可寫入的共用資料夾（準備機那一側不要勾唯讀） |
