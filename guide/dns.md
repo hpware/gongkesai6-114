@@ -34,6 +34,9 @@ AD DS 升級時已自動安裝 DNS 並建立 `ksvs.edu` AD 整合區域，這裡
 
 ```powershell
 nslookup 192.168.1.254
+```
+
+```powershell
 Resolve-DnsName -Type PTR 192.168.1.254
 ```
 
@@ -43,7 +46,13 @@ Resolve-DnsName -Type PTR 192.168.1.254
 
 ```powershell
 Add-DnsServerResourceRecordA -ZoneName "ksvs.edu" -Name "www"   -IPv4Address "192.168.1.254"
+```
+
+```powershell
 Add-DnsServerResourceRecordA -ZoneName "ksvs.edu" -Name "linux" -IPv4Address "120.118.1.100"
+```
+
+```powershell
 Add-DnsServerResourceRecordA -ZoneName "ksvs.edu" -Name "time"  -IPv4Address "120.118.1.100"
 ```
 
@@ -57,7 +66,13 @@ Add-DnsServerResourceRecordA -ZoneName "ksvs.edu" -Name "time"  -IPv4Address "12
 
 ```powershell
 Resolve-DnsName www.ksvs.edu
+```
+
+```powershell
 Resolve-DnsName linux.ksvs.edu
+```
+
+```powershell
 Resolve-DnsName time.ksvs.edu
 ```
 

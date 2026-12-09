@@ -76,21 +76,20 @@ Install-WindowsFeature -Name ADCS-Cert-Authority,ADCS-Web-Enrollment -IncludeMan
 ### PowerShell
 
 ```powershell
-Install-AdcsCertificationAuthority `
-  -CAType EnterpriseRootCA `
-  -CryptoProviderName "RSA#Microsoft Software Key Storage Provider" `
-  -KeyLength 2048 `
-  -HashAlgorithmName SHA256 `
-  -CACommonName "KSVS-Root-CA" `
-  -ValidityPeriod Years -ValidityPeriodUnits 5 `
-  -Force
+Install-AdcsCertificationAuthority -CAType EnterpriseRootCA -CryptoProviderName "RSA#Microsoft Software Key Storage Provider" -KeyLength 2048 -HashAlgorithmName SHA256 -CACommonName "KSVS-Root-CA" -ValidityPeriod Years -ValidityPeriodUnits 5 -Force
 ```
 
 驗證（`certutil -ping` 應回應 `ICertRequest2::Ping` 成功）：
 
 ```powershell
 Get-Service CertSvc
+```
+
+```powershell
 Get-CACrlDistributionPoint
+```
+
+```powershell
 certutil -ping
 ```
 
@@ -113,6 +112,9 @@ curl.exe -s -I http://localhost/certsrv/ | select -first 1
 
 ```powershell
 Uninstall-AdcsWebEnrollment -Force
+```
+
+```powershell
 Install-AdcsWebEnrollment -Force
 ```
 
@@ -130,12 +132,19 @@ Install-AdcsWebEnrollment -Force
 
 若未自動出現，手動匯出並派送：
 
-```powershell
-# 匯出根憑證
-$ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*KSVS-Root-CA*" }
-Export-Certificate -Cert $ca -FilePath C:\KSVS-Root-CA.cer
+匯出根憑證：
 
-# 用 GPO 派送（需先在 GPO 中匯入，或直接放到用戶端）
+```powershell
+$ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*KSVS-Root-CA*" }
+```
+
+```powershell
+Export-Certificate -Cert $ca -FilePath C:\KSVS-Root-CA.cer
+```
+
+用 GPO 派送（需先在 GPO 中匯入，或直接放到用戶端）
+
+```powershell
 Import-Certificate -FilePath C:\KSVS-Root-CA.cer -CertStoreLocation Cert:\LocalMachine\Root
 ```
 
@@ -207,7 +216,13 @@ _continue_ = "dns=www.ksvs.edu&dns=ksvs.edu"
 
 ```powershell
 certreq -new  C:\req.inf C:\req.req
+```
+
+```powershell
 certreq -submit -config "Server-01\KSVS-Root-CA" -attrib "CertificateTemplate:WebServer" C:\req.req C:\req.cer
+```
+
+```powershell
 certreq -accept C:\req.cer
 ```
 
@@ -225,10 +240,25 @@ certreq -accept C:\req.cer
 
 ```powershell
 $c = Get-ChildItem Cert:\LocalMachine\My | Where-Object { $_.Subject -match 'www' } | Select-Object -First 1
+```
+
+```powershell
 $c.Subject
+```
+
+```powershell
 ($c.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($false)
+```
+
+```powershell
 $c.Issuer
+```
+
+```powershell
 (Invoke-WebRequest https://www.ksvs.edu -UseBasicParsing).StatusCode
+```
+
+```powershell
 [bool](Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -match 'KSVS' })
 ```
 

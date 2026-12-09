@@ -86,18 +86,55 @@
 
 **建議流程：以 diskpart 一次分割（按 `Shift + F10` 開啟命令提示字元）**
 
+先輸入下面第一條進入 `diskpart`；進去之後，每一條都是在 `DISKPART>` 提示字元後面輸入，一次輸入一條、按 Enter。
+
 ```cmd
 diskpart
+```
+
+```cmd
 list disk
+```
+
+```cmd
 select disk 0
-detail disk        ← 再確認一次容量／型號，選錯磁碟就沒救了
+```
+
+再確認一次容量與型號，**選錯磁碟就沒救了**：
+
+```cmd
+detail disk
+```
+
+```cmd
 clean
+```
+
+```cmd
 create partition primary size=153600
+```
+
+```cmd
 format quick fs=ntfs label=System
+```
+
+```cmd
 assign letter=C
+```
+
+```cmd
 create partition primary
+```
+
+```cmd
 format quick fs=ntfs label=VMachine
+```
+
+```cmd
 assign letter=D
+```
+
+```cmd
 exit
 ```
 

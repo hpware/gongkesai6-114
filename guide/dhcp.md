@@ -59,6 +59,9 @@ Install-WindowsFeature -Name DHCP -IncludeManagementTools
 
 ```powershell
 Add-DhcpServerInDC -DnsName "Server-01.ksvs.edu" -IPAddress 192.168.1.254
+```
+
+```powershell
 Get-DhcpServerInDC
 ```
 
@@ -78,19 +81,22 @@ Get-DhcpServerInDC
 
 ### PowerShell
 
+建立領域：
+
 ```powershell
-# 建立領域
-Add-DhcpServerv4Scope -Name "KSVS-LAN" `
-  -StartRange 192.168.1.160 -EndRange 192.168.1.200 `
-  -SubnetMask 255.255.255.0 -State Active
+Add-DhcpServerv4Scope -Name "KSVS-LAN" -StartRange 192.168.1.160 -EndRange 192.168.1.200 -SubnetMask 255.255.255.0 -State Active
+```
 
-# 排除 190-200
-Add-DhcpServerv4ExclusionRange -ScopeId 192.168.1.0 `
-  -StartRange 192.168.1.190 -EndRange 192.168.1.200
+排除 190-200：
 
-# 選項：閘道與 DNS
-Set-DhcpServerv4OptionValue -ScopeId 192.168.1.0 `
-  -Router 192.168.1.254 -DnsServer 192.168.1.254 -DnsDomain "ksvs.edu"
+```powershell
+Add-DhcpServerv4ExclusionRange -ScopeId 192.168.1.0 -StartRange 192.168.1.190 -EndRange 192.168.1.200
+```
+
+選項：閘道與 DNS：
+
+```powershell
+Set-DhcpServerv4OptionValue -ScopeId 192.168.1.0 -Router 192.168.1.254 -DnsServer 192.168.1.254 -DnsDomain "ksvs.edu"
 ```
 
 查詢排除範圍時一定要帶 `-ScopeId 192.168.1.0`。
@@ -112,9 +118,7 @@ Get-NetAdapter | Format-Table Name, MacAddress
 將 MAC 轉為 `AA-BB-CC-DD-EE-FF` 格式後建立保留區（任一碼輸入錯誤都將無法取得 `.190`）：
 
 ```powershell
-Add-DhcpServerv4Reservation -ScopeId 192.168.1.0 `
-  -IPAddress 192.168.1.190 -ClientId "AA-BB-CC-DD-EE-FF" `
-  -Description "WK-01"
+Add-DhcpServerv4Reservation -ScopeId 192.168.1.0 -IPAddress 192.168.1.190 -ClientId "AA-BB-CC-DD-EE-FF" -Description "WK-01"
 ```
 
 ## 4. 驗證
@@ -125,7 +129,13 @@ Add-DhcpServerv4Reservation -ScopeId 192.168.1.0 `
 
 ```cmd
 ipconfig /release
+```
+
+```cmd
 ipconfig /renew
+```
+
+```cmd
 ipconfig /all
 ```
 

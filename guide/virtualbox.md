@@ -42,10 +42,10 @@ D:\VMachine
 ::: danger 先裝 Visual C++ 2019 x64
 VirtualBox 7.x 需要 Microsoft Visual C++ 2019 可轉散發套件 (x64)，缺少時安裝程式會直接中止。先檢查是否已安裝：
 
+先確認是否已安裝：
+
 ```powershell
-# 先確認是否已安裝
-Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -ErrorAction SilentlyContinue |
-  Select-Object Version, Installed
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -ErrorAction SilentlyContinue | Select-Object Version, Installed
 ```
 
 未安裝時請下載 `VC_redist.x64.exe`（`aka.ms/vs/17/release/vc_redist.x64.exe`）並執行背景安裝：
@@ -131,11 +131,25 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
 
+```powershell
 & $vbm createvm --name "Linux-01" --ostype Fedora_64 --basefolder "D:\VMachine" --register
+```
+
+```powershell
 & $vbm modifyvm "Linux-01" --memory 2048 --cpus 2 --vram 128 --graphicscontroller vmsvga --nic1 bridged --bridgeadapter1 "請填入接 WAN 的網卡名稱"
+```
+
+```powershell
 & $vbm createmedium disk --filename "D:\VMachine\Linux-01\Linux-01.vdi" --size 51200 --format VDI --variant Standard
+```
+
+```powershell
 & $vbm storagectl "Linux-01" --name "SATA" --add sata --controller IntelAhci --portcount 2
+```
+
+```powershell
 & $vbm storageattach "Linux-01" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "D:\VMachine\Linux-01\Linux-01.vdi"
 ```
 
@@ -157,34 +171,41 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 掛載 ISO 檔：
 
+先把 IDE 控制器建起來（前面只建了 SATA），否則 storageattach 會說找不到控制器：
+
 ```powershell
-# 先把 IDE 控制器建起來（前面只建了 SATA），否則 storageattach 會說找不到控制器
 & $vbm storagectl "Linux-01" --name "IDE" --add ide
-& $vbm storageattach "Linux-01" --storagectl "IDE" --port 0 --device 0 `
-        --type dvddrive --medium "D:\iso\Fedora-Workstation-Live-43.iso"
+```
+
+```powershell
+& $vbm storageattach "Linux-01" --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium "D:\iso\Fedora-Workstation-Live-43.iso"
 ```
 
 若本機是虛擬機且安裝媒體由上層直接掛為 CD-ROM 代號（看不到 `.iso` 檔），改用 `host:<代號>:`（掛載前先用 `Get-Volume` 確認代號；退出或換片時將 `--medium` 設為 `none`）：
 
 ```powershell
 & $vbm storagectl "Linux-01" --name "IDE" --add ide
-& $vbm storageattach "Linux-01" --storagectl "IDE" --port 0 --device 0 `
-        --type dvddrive --medium host:E:
+```
+
+```powershell
+& $vbm storageattach "Linux-01" --storagectl "IDE" --port 0 --device 0 --type dvddrive --medium host:E:
 ```
 
 ## 3. 建立 WK-01（Windows 11，100 GB／C 70 + D 30）
 
 安裝媒體同樣以 ISO 檔為優先，僅在實體光碟或宿主機光碟機情境下改用 `host:`；裝完由 **裝置 → 光碟機 → 退出** 卸載媒體：
 
-```powershell
-# 最常見：Windows 11 ISO 檔
-& $vbm storagectl "WK-01" --name "IDE" --add ide
-& $vbm storageattach "WK-01" --storagectl "IDE" --port 1 --device 0 `
-        --type dvddrive --medium "D:\iso\Win11_English_x64.iso"
+最常見：Windows 11 ISO 檔：
 
-# 光碟在機器裡時
-# ... --medium host:E:
+```powershell
+& $vbm storagectl "WK-01" --name "IDE" --add ide
 ```
+
+```powershell
+& $vbm storageattach "WK-01" --storagectl "IDE" --port 1 --device 0 --type dvddrive --medium "D:\iso\Win11_English_x64.iso"
+```
+
+光碟在機器裡時，把上一個 `storageattach` 的 `--medium` 參數改成 `host:E:`（`E:` 依實際光碟機代號）。
 
 ### 圖形介面
 
@@ -221,8 +242,17 @@ EFI、TPM 2.0 與 Secure Boot 都不是題目要求，安裝程式沒擋下就�
 
 ```cmd
 reg add HKLM\SYSTEM\Setup\LabConfig /v BypassTPMCheck /t REG_DWORD /d 1 /f
+```
+
+```cmd
 reg add HKLM\SYSTEM\Setup\LabConfig /v BypassSecureBootCheck /t REG_DWORD /d 1 /f
+```
+
+```cmd
 reg add HKLM\SYSTEM\Setup\LabConfig /v BypassRAMCheck /t REG_DWORD /d 1 /f
+```
+
+```cmd
 reg add HKLM\SYSTEM\Setup\LabConfig /v BypassCPUCheck /t REG_DWORD /d 1 /f
 ```
 
@@ -273,26 +303,43 @@ PowerShell（`hostonlyif create` 每執行一次會新增一張，先 `list` 確
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
 
-# 1. 先看有沒有；沒有才建立（不要先建再刪）
+步驟 1：先看有沒有；沒有才建立（不要先建再刪）
+
+```powershell
 & $vbm list hostonlyifs | Select-String "Name:|DHCP:|IPAddress:"
+```
 
+```powershell
 if (-not (& $vbm list hostonlyifs | Select-String '^Name:')) {
     & $vbm hostonlyif create
 }
+```
 
-# 2. 取「第一張」的實際名稱
-#    注意：只有一張時 Select-String 回傳的是「單一字串」，不是陣列，
-#    對它取 .Line[0] 會得到單一字元（[char]），.Split() 會失敗、$lan 變空字串，
-#    後面兩個指令就全部失敗。下面用 @() 包起來，一張或多張都正確。
+步驟 2：取「第一張」的實際名稱
+注意：只有一張時 Select-String 回傳的是「單一字串」，不是陣列，
+對它取 .Line[0] 會得到單一字元（[char]），.Split() 會失敗、$lan 變空字串，
+後面兩個指令就全部失敗。下面用 @() 包起來，一張或多張都正確。
+
+```powershell
 $lan = @(& $vbm list hostonlyifs | Select-String '^Name:')[0].Line.Trim().Substring(5).Trim()
-Write-Host "使用中的 Host-Only 介面：$lan"
-& $vbm hostonlyif ipconfig "$lan" --ip 192.168.1.254 --netmask 255.255.255.0
+```
 
-# 3. 內建的 DHCP 若是 Enabled 才需要關（正確旗標是 --disable，不是 --enable off）
-# 較早一次的說法（本輪沒有紀錄可佐證）：host-only 預設的 VBox DHCP（192.168.56.100）會跟 Server-01 搶發 IP，
-# WK 會拿到 192.168.56.x 而不是 .190。本輪全新安裝的 list hostonlyifs 顯示 DHCP: Disabled，
-# 指令照下面執行即可（對本來就停用的介面也回報成功）。
+```powershell
+Write-Host "使用中的 Host-Only 介面：$lan"
+```
+
+```powershell
+& $vbm hostonlyif ipconfig "$lan" --ip 192.168.1.254 --netmask 255.255.255.0
+```
+
+步驟 3：內建的 DHCP 若是 Enabled 才需要關（正確旗標是 --disable，不是 --enable off）
+較早一次的說法（本輪沒有紀錄可佐證）：host-only 預設的 VBox DHCP（192.168.56.100）會跟 Server-01 搶發 IP，
+WK 會拿到 192.168.56.x 而不是 .190。本輪全新安裝的 list hostonlyifs 顯示 DHCP: Disabled，
+指令照下面執行即可（對本來就停用的介面也回報成功）。
+
+```powershell
 & $vbm dhcpserver modify --ifname "$lan" --disable
 ```
 
@@ -348,10 +395,16 @@ VBoxManage.exe: error: Could not find Host Interface Networking driver! Please r
 較早一次在 Proxmox 虛擬機內的巢狀環境實測看到 `list bridgedifs` 為空（原因推測是橋接驅動程式 `VBoxNetLwf` 註冊失敗，**未查證**；後來重裝的 7.2.22 `list bridgedifs` 正常，且 Linux 章的 `netcfg` 修復指令**未實測**）：
 
 ```powershell
-& $vbm list bridgedifs | Select-String "Name:|Status:|IPAddress:"   # 完全沒有輸出
-& $vbm modifyvm "Linux-01" --nic1 bridged --bridgeadapter1 "Intel(R) 82574L Gigabit Network Connection"
-# VBoxManage.exe: warning: Interface "Intel(R) 82574L ..." doesn't seem to exist
+& $vbm list bridgedifs | Select-String "Name:|Status:|IPAddress:"
 ```
+
+結果：完全沒有輸出
+
+```powershell
+& $vbm modifyvm "Linux-01" --nic1 bridged --bridgeadapter1 "Intel(R) 82574L Gigabit Network Connection"
+```
+
+警告訊息：`VBoxManage.exe: warning: Interface "Intel(R) 82574L ..." doesn't seem to exist`
 
 ![巢狀環境實測：紅框為 bridgeadapter1 警告與空白的 list bridgedifs](/img/virtualbox-04-bridged-empty.png)
 
@@ -378,7 +431,13 @@ Status:  Up
 
 ```powershell
 & $vbm list hostonlyifs | Select-String "Name:|IPAddress:"
+```
+
+```powershell
 & $vbm list vms
+```
+
+```powershell
 Get-ChildItem "D:\VMachine" -Directory | Select-Object Name
 ```
 
@@ -396,6 +455,9 @@ WK-01
 
 ```powershell
 & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" showhdinfo "D:\VMachine\Linux-01\Linux-01.vdi"
+```
+
+```powershell
 & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" showhdinfo "D:\VMachine\WK-01\WK-01.vdi"
 ```
 

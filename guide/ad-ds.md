@@ -60,8 +60,9 @@ Uninstall-WindowsFeature -Name ADCS-Cert-Authority -Restart:$false
 
 ### PowerShell
 
+與 GUI 勾選的一致：四個角色一起裝（只裝 AD DS 的話，後面 dns／dhcp／iis 章會缺角色）
+
 ```powershell
-# 與 GUI 勾選的一致：四個角色一起裝（只裝 AD DS 的話，後面 dns／dhcp／iis 章會缺角色）
 Install-WindowsFeature -Name AD-Domain-Services,DNS,DHCP,Web-Server -IncludeManagementTools
 ```
 
@@ -112,18 +113,16 @@ AD DS／DHCP／DNS／IIS，稍後會自己恢復成「角色總計 5」。這是
 ### PowerShell
 
 ```powershell
-Install-ADDSForest `
-  -DomainName "ksvs.edu" `
-  -DomainNetbiosName "KSVS" `
-  -InstallDns `
-  -SafeModeAdministratorPassword (ConvertTo-SecureString "Skills@2025" -AsPlainText -Force) `
-  -Force
+Install-ADDSForest -DomainName "ksvs.edu" -DomainNetbiosName "KSVS" -InstallDns -SafeModeAdministratorPassword (ConvertTo-SecureString "Skills@2025" -AsPlainText -Force) -Force
 ```
 
 DSRM（目錄服務還原模式）密碼不可空白；試題未指定，本指南使用 `Skills@2025`。重開機後以 `KSVS\Administrator` 登入，並確認網域為 `ksvs.edu`：
 
 ```powershell
 Get-ADDomain | Format-List Name, DNSRoot, NetBIOSName
+```
+
+```powershell
 Get-ADForest | Format-List Name, RootDomain
 ```
 
@@ -139,6 +138,9 @@ AD DS 升級會自動建立 `_msdcs.ksvs.edu`、`_sites`、`_tcp` 等 SRV 記錄
 
 ```powershell
 Get-DnsServerResourceRecord -ZoneName "ksvs.edu" -RRType A
+```
+
+```powershell
 nslookup ksvs.edu 127.0.0.1
 ```
 
@@ -148,8 +150,17 @@ nslookup ksvs.edu 127.0.0.1
 
 ```powershell
 New-ADOrganizationalUnit -Name "KSVS" -Path "DC=ksvs,DC=edu"
+```
+
+```powershell
 New-ADOrganizationalUnit -Name "Teachers"  -Path "OU=KSVS,DC=ksvs,DC=edu"
+```
+
+```powershell
 New-ADOrganizationalUnit -Name "Students"  -Path "OU=KSVS,DC=ksvs,DC=edu"
+```
+
+```powershell
 New-ADOrganizationalUnit -Name "Computers" -Path "OU=KSVS,DC=ksvs,DC=edu"
 ```
 

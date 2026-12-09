@@ -70,40 +70,86 @@ VirtualBox 請用系統光碟機（`host:<代號>:`）掛載安裝光碟，不�
 - 若先前安裝中斷過，磁碟上可能留有舊的分割區；逐一選取並按 **刪除** 回到單一「未配置空間」再開始。
 :::
 
-在遠端主控台下，若 GUI 的「大小」欄位無法正常輸入，按 `Shift + F10` 改用 `diskpart`（本次圖形介面可正常輸入，`diskpart` 這段**未實測**）：
+在遠端主控台下，若 GUI 的「大小」欄位無法正常輸入，按 `Shift + F10` 改用 `diskpart`（本次圖形介面可正常輸入，`diskpart` 這段**未實測**）。先輸入下面第一條進入 `diskpart`，之後每一條都在 `DISKPART>` 提示字元後輸入，一次一條：
 
 ```cmd
 diskpart
+```
+
+```cmd
 list disk
+```
+
+```cmd
 select disk 0
+```
+
+```cmd
 create partition efi size=100
+```
+
+```cmd
 format quick fs=fat32 label="System"
+```
+
+```cmd
 create partition msr size=16
+```
+
+```cmd
 create partition primary size=71680
+```
+
+```cmd
 format quick fs=ntfs label="System"
+```
+
+```cmd
 assign letter=C
+```
+
+```cmd
 create partition primary
+```
+
+```cmd
 format quick fs=ntfs label="Data"
+```
+
+```cmd
 assign letter=D
+```
+
+```cmd
 exit
 ```
 
 ![diskpart 執行結果：四個分割建立並命名完成](/img/wk-13-diskpart.png)
 
-裝完後在 PowerShell 確認標籤（`Format-Volume` 已註解，僅在 `Get-Volume` 顯示 D: 為 RAW 時才取消註解執行一次）：
+裝完後在 PowerShell 確認標籤（`Format-Volume` 另外獨立成一段，僅在 `Get-Volume` 顯示 D: 為 RAW 時才執行一次）：
+
+先看清楚每個磁碟機的狀態，再決定要不要格式化：
 
 ```powershell
-# 先看清楚每個磁碟機的狀態，再決定要不要格式化
 Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, Size
+```
 
-# C: 安裝程式已建立好，只要改標籤
+C: 安裝程式已建立好，只要改標籤：
+
+```powershell
 Set-Volume -DriveLetter C -NewFileSystemLabel "System"
+```
 
-# D: 看 FileSystem 欄位決定走哪一條
-#   已是 NTFS  → 只改名（安全）
+D: 看 FileSystem 欄位決定走哪一條。已是 NTFS → 只改名（安全）：
+
+```powershell
 Set-Volume -DriveLetter D -NewFileSystemLabel "Data"
-#   是 RAW／空白 → 才格式化（會清空，無法復原）
-# Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel "Data" -Confirm:$false
+```
+
+是 RAW／空白 → 才格式化（**會清空，無法復原**）；只有 `Get-Volume` 顯示 D: 為 RAW 時才執行這一行：
+
+```powershell
+Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel "Data" -Confirm:$false
 ```
 
 ::: warning 實測：裝完後的磁碟狀態和上面的假設不同（2026-12-08）
@@ -116,9 +162,21 @@ Set-Volume -DriveLetter D -NewFileSystemLabel "Data"
 
 ```powershell
 $v = Get-CimInstance Win32_Volume -Filter "DriveLetter='D:'"
+```
+
+```powershell
 Set-CimInstance -InputObject $v -Property @{DriveLetter='Z:'}
+```
+
+```powershell
 Get-Partition -DiskNumber 0 -PartitionNumber 5 | Format-Volume -FileSystem NTFS -NewFileSystemLabel Data -Confirm:$false
+```
+
+```powershell
 Set-Partition -DiskNumber 0 -PartitionNumber 5 -NewDriveLetter D
+```
+
+```powershell
 Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, Size
 ```
 
@@ -135,6 +193,9 @@ Windows 11 內建的 Administrator 預設為停用狀態，請先設定密碼並
 
 ```powershell
 net user Administrator Skills@2025
+```
+
+```powershell
 net user Administrator /active:yes
 ```
 
@@ -144,10 +205,15 @@ net user Administrator /active:yes
 
 ```powershell
 Get-NetAdapter | Format-Table ifIndex, Name, InterfaceDescription, MacAddress, Status
+```
 
-# 認「有拿到 192.168.1.190」或 MAC 的那一張，不要用 Host-Only 字樣
+認「有拿到 192.168.1.190」或 MAC 的那一張，不要用 Host-Only 字樣：
+
+```powershell
 Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress
+```
 
+```powershell
 Get-NetAdapter -InterfaceIndex <上面認出來的 ifIndex> | Rename-NetAdapter -NewName "LAN"
 ```
 
@@ -164,6 +230,9 @@ WK-01 剛建好時，Server-01 的保留區綁的不是這張網卡的 MAC，所
 
 ```cmd
 ipconfig /release
+```
+
+```cmd
 ipconfig /renew
 ```
 
@@ -176,6 +245,9 @@ ipconfig /renew
 
 ```powershell
 Rename-Computer -NewName "WK-01"
+```
+
+```powershell
 Restart-Computer
 ```
 
@@ -197,14 +269,29 @@ Restart-Computer
 
 ```powershell
 $p = ConvertTo-SecureString "Skills@2025" -AsPlainText -Force
+```
+
+```powershell
 $c = New-Object System.Management.Automation.PSCredential("KSVS\Administrator", $p)
+```
 
-# 已加入過的才需要：退出網域，重開機
+已加入過的才需要：退出網域，重開機：
+
+```powershell
 Remove-Computer -UnjoinDomainCredential $c -WorkgroupName WORKGROUP -Force -PassThru -Verbose
-Restart-Computer
+```
 
-# 加入網域
+```powershell
+Restart-Computer
+```
+
+加入網域：
+
+```powershell
 Add-Computer -DomainName ksvs.edu -Credential $c -Verbose
+```
+
+```powershell
 Restart-Computer
 ```
 
@@ -212,14 +299,27 @@ Restart-Computer
 
 ### 3.4 方法 C：WMI 搭配 UPN（前次實作機成功；本輪未重測）
 
-```powershell
-# 1) 改名後重開
-Rename-Computer -NewName "WK-01"
-Restart-Computer
+步驟 1：改名後重開：
 
-# 2) 重開後入網：帳號用 UPN 格式
+```powershell
+Rename-Computer -NewName "WK-01"
+```
+
+```powershell
+Restart-Computer
+```
+
+步驟 2：重開後入網：帳號用 UPN 格式：
+
+```powershell
 $cs = Get-WmiObject Win32_ComputerSystem
+```
+
+```powershell
 $cs.JoinDomainOrWorkgroup("ksvs.edu", "Skills@2025", "Administrator@ksvs.edu", $null, 3)
+```
+
+```powershell
 Restart-Computer
 ```
 
@@ -254,17 +354,37 @@ KSVS\Administrator
 
 ```powershell
 tzutil /s "Taipei Standard Time"
+```
+
+```powershell
 tzutil /g
 ```
 
 登入後執行四項確認（已以 `Teacher01` 實機驗證）：
 
 ```powershell
-whoami                        # ksvs\teacher01
-hostname                      # WK-01
-nltest /sc_query:ksvs.edu     # NERR_Success
-ipconfig                      # 192.168.1.190
+whoami
 ```
+
+預期輸出：`ksvs\teacher01`
+
+```powershell
+hostname
+```
+
+預期輸出：`WK-01`
+
+```powershell
+nltest /sc_query:ksvs.edu
+```
+
+預期輸出：`NERR_Success`
+
+```powershell
+ipconfig
+```
+
+預期輸出：`192.168.1.190`
 
 ![Teacher01 工作階段驗證：whoami、hostname、nltest 回 NERR_Success、ipconfig 顯示 192.168.1.190](/img/wk-26-domain-session.png)
 
@@ -278,7 +398,13 @@ ipconfig                      # 192.168.1.190
 
 ```powershell
 Get-ChildItem Cert:\LocalMachine\Root | Where-Object Subject -like "*KSVS*" | Format-List Subject, Thumbprint, NotAfter
+```
+
+```powershell
 (Invoke-WebRequest https://www.ksvs.edu -UseBasicParsing).StatusCode
+```
+
+```powershell
 nslookup www.ksvs.edu
 ```
 
@@ -292,6 +418,9 @@ nslookup www.ksvs.edu
 
 ```powershell
 Get-ADComputer -Filter * | Select Name,DistinguishedName
+```
+
+```powershell
 Get-ADComputer WK-01 -Properties sAMAccountName,DNSHostName,Enabled,OperatingSystem | Format-List
 ```
 

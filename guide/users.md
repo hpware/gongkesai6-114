@@ -20,8 +20,10 @@ Windows 密碼複雜性禁止密碼包含帳號名稱，而 `Teacher2025@` 含 `
 
 ```powershell
 Set-ADDefaultDomainPasswordPolicy -Identity ksvs.edu -ComplexityEnabled $false
-Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu |
-  Format-List ComplexityEnabled, MinPasswordLength, PasswordHistoryCount
+```
+
+```powershell
+Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu | Format-List ComplexityEnabled, MinPasswordLength, PasswordHistoryCount
 ```
 
 ![密碼原則查詢：紅框 ComplexityEnabled 為 False](/img/users-01-password-policy.png)
@@ -29,13 +31,25 @@ Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu |
 
 ## 1. 建立群組
 
-```powershell
-# 先建好 OU（沒有這一步，下面帶 -Path 的指令會全部失敗）
-New-ADOrganizationalUnit -Name "KSVS"     -Path "DC=ksvs,DC=edu" -ErrorAction SilentlyContinue
-New-ADOrganizationalUnit -Name "Teachers" -Path "OU=KSVS,DC=ksvs,DC=edu" -ErrorAction SilentlyContinue
-New-ADOrganizationalUnit -Name "Students" -Path "OU=KSVS,DC=ksvs,DC=edu" -ErrorAction SilentlyContinue
+先建好 OU（沒有這一步，下面帶 -Path 的指令會全部失敗）
 
+```powershell
+New-ADOrganizationalUnit -Name "KSVS"     -Path "DC=ksvs,DC=edu" -ErrorAction SilentlyContinue
+```
+
+```powershell
+New-ADOrganizationalUnit -Name "Teachers" -Path "OU=KSVS,DC=ksvs,DC=edu" -ErrorAction SilentlyContinue
+```
+
+```powershell
+New-ADOrganizationalUnit -Name "Students" -Path "OU=KSVS,DC=ksvs,DC=edu" -ErrorAction SilentlyContinue
+```
+
+```powershell
 New-ADGroup -Name "TeacherGroup" -GroupScope Global -GroupCategory Security -Path "OU=KSVS,DC=ksvs,DC=edu"
+```
+
+```powershell
 New-ADGroup -Name "StudentGroup" -GroupScope Global -GroupCategory Security -Path "OU=KSVS,DC=ksvs,DC=edu"
 ```
 
@@ -46,11 +60,7 @@ New-ADGroup -Name "StudentGroup" -GroupScope Global -GroupCategory Security -Pat
 ```powershell
 1..60 | ForEach-Object {
   $n = "{0:D2}" -f $_
-  New-ADUser -Name "Teacher$n" -SamAccountName "Teacher$n" `
-    -Path "OU=Teachers,OU=KSVS,DC=ksvs,DC=edu" `
-    -UserPrincipalName "Teacher$n@ksvs.edu" `
-    -AccountPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force) `
-    -Enabled $true -ChangePasswordAtLogon $false
+  New-ADUser -Name "Teacher$n" -SamAccountName "Teacher$n" -Path "OU=Teachers,OU=KSVS,DC=ksvs,DC=edu" -UserPrincipalName "Teacher$n@ksvs.edu" -AccountPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force) -Enabled $true -ChangePasswordAtLogon $false
   Add-ADGroupMember -Identity "TeacherGroup" -Members "Teacher$n"
 }
 ```
@@ -60,11 +70,7 @@ New-ADGroup -Name "StudentGroup" -GroupScope Global -GroupCategory Security -Pat
 ```powershell
 1..100 | ForEach-Object {
   $n = "{0:D2}" -f $_
-  New-ADUser -Name "Student$n" -SamAccountName "Student$n" `
-    -Path "OU=Students,OU=KSVS,DC=ksvs,DC=edu" `
-    -UserPrincipalName "Student$n@ksvs.edu" `
-    -AccountPassword (ConvertTo-SecureString "Student2025@" -AsPlainText -Force) `
-    -Enabled $true -ChangePasswordAtLogon $false
+  New-ADUser -Name "Student$n" -SamAccountName "Student$n" -Path "OU=Students,OU=KSVS,DC=ksvs,DC=edu" -UserPrincipalName "Student$n@ksvs.edu" -AccountPassword (ConvertTo-SecureString "Student2025@" -AsPlainText -Force) -Enabled $true -ChangePasswordAtLogon $false
   Add-ADGroupMember -Identity "StudentGroup" -Members "Student$n"
 }
 ```
@@ -106,10 +112,12 @@ New-ADUser : 密碼不符合網域的長度、複雜性或歷程記錄要求。
 
 ```powershell
 Set-ADDefaultDomainPasswordPolicy -Identity ksvs.edu -ComplexityEnabled $false
+```
 
-# 確認
-Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu |
-  Format-List ComplexityEnabled, MinPasswordLength, PasswordHistoryCount
+確認：
+
+```powershell
+Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu | Format-List ComplexityEnabled, MinPasswordLength, PasswordHistoryCount
 ```
 
 建議順序：
@@ -122,18 +130,31 @@ Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu |
 
 關閉密碼複雜性後，可任選以下方式修復（選擇二較單純）：
 
-```powershell
-# 選擇一：補密碼再啟用（順序不能顛倒，先啟用一定失敗）
-Set-ADAccountPassword Teacher20 -Reset -NewPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force)
-Enable-ADAccount Teacher20
-Add-ADGroupMember TeacherGroup -Members Teacher20
+選擇一：補密碼再啟用（順序不能顛倒，先啟用一定失敗）
 
-# 選擇二：刪掉重建
+```powershell
+Set-ADAccountPassword Teacher20 -Reset -NewPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force)
+```
+
+```powershell
+Enable-ADAccount Teacher20
+```
+
+```powershell
+Add-ADGroupMember TeacherGroup -Members Teacher20
+```
+
+選擇二：刪掉重建：
+
+```powershell
 Remove-ADUser Teacher20 -Confirm:$false
-New-ADUser -Name Teacher20 -SamAccountName Teacher20 -UserPrincipalName Teacher20@ksvs.edu `
-  -Path "OU=Teachers,OU=KSVS,DC=ksvs,DC=edu" `
-  -AccountPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force) `
-  -Enabled $true -ChangePasswordAtLogon $false
+```
+
+```powershell
+New-ADUser -Name Teacher20 -SamAccountName Teacher20 -UserPrincipalName Teacher20@ksvs.edu -Path "OU=Teachers,OU=KSVS,DC=ksvs,DC=edu" -AccountPassword (ConvertTo-SecureString "Teacher2025@" -AsPlainText -Force) -Enabled $true -ChangePasswordAtLogon $false
+```
+
+```powershell
 Add-ADGroupMember TeacherGroup -Members Teacher20
 ```
 
@@ -148,21 +169,50 @@ Add-ADGroupMember TeacherGroup -Members Teacher20
 確認修復結果：
 
 ```powershell
-(Get-ADUser Teacher20 -Properties Enabled).Enabled   # 應為 True
-(Get-ADUser Student20 -Properties Enabled).Enabled   # 應為 True
-(Get-ADUser -Filter "SamAccountName -like 'Student*'").Count   # 應為 100
+(Get-ADUser Teacher20 -Properties Enabled).Enabled
 ```
+
+預期：應為 True
+
+```powershell
+(Get-ADUser Student20 -Properties Enabled).Enabled
+```
+
+預期：應為 True
+
+```powershell
+(Get-ADUser -Filter "SamAccountName -like 'Student*'").Count
+```
+
+預期：應為 100
 
 ## 4. 驗證
 
 ![批次建立結果：教師 60、學生 100、群組成員數與 Teacher20／Student20 啟用狀態皆正確](/img/users-02-created.png)
 
 ```powershell
-(Get-ADUser -Filter "SamAccountName -like 'Teacher*'").Count   # 應為 60
-(Get-ADUser -Filter "SamAccountName -like 'Student*'").Count   # 應為 100
-Get-ADGroupMember TeacherGroup | Measure-Object             # 應為 60
-Get-ADGroupMember StudentGroup | Measure-Object             # 應為 100
+(Get-ADUser -Filter "SamAccountName -like 'Teacher*'").Count
 ```
+
+預期：應為 60
+
+```powershell
+(Get-ADUser -Filter "SamAccountName -like 'Student*'").Count
+```
+
+預期：應為 100
+
+```powershell
+Get-ADGroupMember TeacherGroup | Measure-Object
+```
+
+預期：應為 60
+
+```powershell
+Get-ADGroupMember StudentGroup | Measure-Object
+```
+
+預期：應為 100
 
 抽查命名格式：
 
@@ -209,16 +259,31 @@ Write-Host "共刪除 $removed 個帳號"
 
 ```powershell
 Set-ExecutionPolicy RemoteSigned -Scope LocalMachine -Force
+```
+
+```powershell
 C:\Scripts\RemoveID.ps1
 ```
 
 確認共刪除 50 個帳號，且剩餘皆為偶數編號（`$i % 2 -eq 1` 代表單數編號）：
 
 ```powershell
-(Get-ADUser -Filter "SamAccountName -like 'Student*'").Count   # 應剩 50
-Get-ADUser -Filter "SamAccountName -eq 'Student01'"            # 應找不到
-Get-ADUser -Filter "SamAccountName -eq 'Student02'"            # 應存在
+(Get-ADUser -Filter "SamAccountName -like 'Student*'").Count
 ```
+
+預期：應剩 50
+
+```powershell
+Get-ADUser -Filter "SamAccountName -eq 'Student01'"
+```
+
+預期：應找不到
+
+```powershell
+Get-ADUser -Filter "SamAccountName -eq 'Student02'"
+```
+
+預期：應存在
 
 ## 6. Linux 與 Notebook 的帳號
 
@@ -231,6 +296,9 @@ Notebook-01 須加入 `ksvs.edu` 網域（第 5 項要求可用 AD 登入），�
 
 ```powershell
 net user NBUser Skills2025@ /add
+```
+
+```powershell
 net localgroup Users NBUser /add
 ```
 

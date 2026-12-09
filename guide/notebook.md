@@ -161,6 +161,9 @@ VirtualBox 視窗預設比客體畫面小，OOBE 的按鈕會被切掉。用 **�
 
 ```powershell
 Get-NetAdapter | Format-Table ifIndex, Name, InterfaceDescription, Status
+```
+
+```powershell
 Get-NetAdapter -InterfaceIndex 9 | Rename-NetAdapter -NewName "WAN"
 ```
 
@@ -191,7 +194,13 @@ Get-NetAdapter -InterfaceIndex 9 | Rename-NetAdapter -NewName "WAN"
 
 ```powershell
 net user Administrator Skills@2025
+```
+
+```powershell
 net user Administrator /active:yes
+```
+
+```powershell
 net user NBuser Skills2025@ /add
 ```
 
@@ -256,8 +265,10 @@ Windows 11 英文版**預設沒有新細明體**。用 PowerShell 查：
 
 ```powershell
 Add-Type -AssemblyName System.Drawing
-(New-Object System.Drawing.Text.InstalledFontCollection).Families |
-  ForEach-Object { $_.Name } | Select-String -Pattern Ming
+```
+
+```powershell
+(New-Object System.Drawing.Text.InstalledFontCollection).Families | ForEach-Object { $_.Name } | Select-String -Pattern Ming
 ```
 
 實測英文版只有 **MingLiU-ExtB / MingLiU_HKSCS-ExtB / PMingLiU-ExtB** 三個（`-ExtB` 字集）。`PMingLiU-ExtB` 可以正確顯示本題需要的字。
@@ -275,18 +286,49 @@ Add-Type -AssemblyName System.Drawing
 
 ```powershell
 Add-Type -AssemblyName System.Drawing
+```
+
+```powershell
 $b = New-Object Drawing.Bitmap 1024,768
+```
+
+```powershell
 $g = [Drawing.Graphics]::FromImage($b)
+```
+
+```powershell
 $g.Clear([Drawing.Color]::Black)
+```
+
+```powershell
 $f  = New-Object Drawing.Font 'PMingLiU-ExtB',72
+```
+
+```powershell
 $br = New-Object Drawing.SolidBrush ([Drawing.Color]::Blue)
+```
+
+```powershell
 $fmt = New-Object Drawing.StringFormat
-$fmt.Alignment='Center'; $fmt.LineAlignment='Center'
-$l = @('5B78,6821,540D,7A31|5CA1,5C71,8FB2,5DE5',
-       '79D1,5225,540D,7A31|8CC7,8A0A,79D1',
-       '5D17,4F4D,865F,78BC|30,31',
-       '9078,624B,59D3,540D|738B,5C0F,660E')
+```
+
+```powershell
+$fmt.Alignment='Center'
+```
+
+```powershell
+$fmt.LineAlignment='Center'
+```
+
+```powershell
+$l = @('5B78,6821,540D,7A31|5CA1,5C71,8FB2,5DE5', '79D1,5225,540D,7A31|8CC7,8A0A,79D1', '5D17,4F4D,865F,78BC|30,31', '9078,624B,59D3,540D|738B,5C0F,660E')
+```
+
+```powershell
 $y = 88
+```
+
+```powershell
 foreach ($line in $l) {
   $p = $line.Split('|')
   $a = -join ($p[0].Split(',') | ForEach-Object {[char][Convert]::ToInt32($_,16)})
@@ -294,8 +336,17 @@ foreach ($line in $l) {
   $g.DrawString(($a+'：'+$v), $f, $br, (New-Object Drawing.PointF 512,$y), $fmt)
   $y += 162
 }
+```
+
+```powershell
 $g.Dispose()
+```
+
+```powershell
 $b.Save('C:\Users\Public\wall.png')
+```
+
+```powershell
 $b.Dispose()
 ```
 
@@ -320,16 +371,41 @@ $b.Dispose()
 
 ```powershell
 $s = New-Object -ComObject WScript.Shell
+```
+
+```powershell
 $startup = [Environment]::GetFolderPath('CommonStartup')
+```
 
+```powershell
 $e = $s.CreateShortcut("$startup\Edge.lnk")
-$e.TargetPath = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
-$e.WindowStyle = 7
-$e.Save()
+```
 
+```powershell
+$e.TargetPath = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+```
+
+```powershell
+$e.WindowStyle = 7
+```
+
+```powershell
+$e.Save()
+```
+
+```powershell
 $c = $s.CreateShortcut("$startup\Calc.lnk")
+```
+
+```powershell
 $c.TargetPath = 'C:\Windows\System32\calc.exe'
+```
+
+```powershell
 $c.WindowStyle = 7
+```
+
+```powershell
 $c.Save()
 ```
 
@@ -367,11 +443,29 @@ Edge 會自動開啟；第一次啟動會有歡迎畫面，選 **Complete setup 
 
 ```powershell
 $s = New-Object -ComObject WScript.Shell
+```
+
+```powershell
 $startup = [Environment]::GetFolderPath('CommonStartup')
+```
+
+```powershell
 $l = $s.CreateShortcut("$startup\OpenOffice Writer.lnk")
+```
+
+```powershell
 $l.TargetPath  = 'C:\Program Files (x86)\OpenOffice 4\program\soffice.exe'
+```
+
+```powershell
 $l.Arguments   = '--writer --minimized'
+```
+
+```powershell
 $l.WindowStyle = 7
+```
+
+```powershell
 $l.Save()
 ```
 
@@ -416,7 +510,13 @@ Edge 會顯示 `ERR_CONNECTION_RESET`，原因未查明。評分用的是網站�
 
 ```powershell
 w32tm /configure /manualpeerlist:time.ksvs.edu /syncfromflags:manual /update
+```
+
+```powershell
 w32tm /resync
+```
+
+```powershell
 w32tm /query /status
 ```
 
@@ -430,7 +530,12 @@ w32tm /query /status
 這一項最容易漏掉：時區錯了，就算 NTP 正常，時間也會差好幾小時。
 
 ```powershell
-tzutil /g                              # 若顯示 Pacific Standard Time 就是錯的
+tzutil /g
+```
+
+說明：若顯示 Pacific Standard Time 就是錯的
+
+```powershell
 tzutil /s "Taipei Standard Time"
 ```
 
@@ -443,6 +548,9 @@ tzutil /s "Taipei Standard Time"
 
 ```powershell
 Test-NetConnection linux.ksvs.edu -Port 5555
+```
+
+```powershell
 mstsc /v:linux.ksvs.edu:5555
 ```
 
@@ -469,9 +577,21 @@ mstsc /v:linux.ksvs.edu:5555
 
 ```powershell
 hostname
+```
+
+```powershell
 whoami
+```
+
+```powershell
 echo %USERDOMAIN%
+```
+
+```powershell
 ipconfig | findstr /i "IPv4"
+```
+
+```powershell
 tzutil /g
 ```
 

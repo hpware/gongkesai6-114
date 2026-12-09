@@ -35,8 +35,7 @@ ipconfig | Select-String -Pattern "adapter","IPv4"
 - 列出 VirtualBox 偵測到的橋接介面名稱：
 
 ```powershell
-& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list bridgedifs |
-    Select-String "Name:|IPAddress:|Status:"
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" list bridgedifs | Select-String "Name:|IPAddress:|Status:"
 ```
 
 ![list bridgedifs：紅框顯示實體網卡名稱與 120.118.1.1](/img/linux-10-bridged-wan.png)
@@ -44,10 +43,12 @@ ipconfig | Select-String -Pattern "adapter","IPv4"
 ::: warning 巢狀虛擬化下橋接清單可能為空
 較早一次在 Proxmox 虛擬機內安裝 VirtualBox 時，看過 `list bridgedifs` 空白；原因推測是橋接驅動程式 `VBoxNetLwf` 未註冊成功（**未查證**）。後來重裝的 VirtualBox 7.2.22 `list bridgedifs` 正常列出網卡，所以不是每次都會發生。若真的空白，切勿改用 Host-Only 或 Internal Network（會與附表 A 的 `120.118.1.100` 衝突），可以系統管理員身分嘗試重裝驅動程式（**下面的 `netcfg` 指令未實測**）：
 
+以管理員身分執行（路徑依實際安裝位置）
+
 ```cmd
-:: 以管理員身分執行（路徑依實際安裝位置）
 netcfg -v -l "C:\Program Files\Oracle\VirtualBox\drivers\network\netlwf\VBoxNetLwf.inf" -c s -i oracle_vboxnetlwf
 ```
+
 :::
 
 ::: danger 安裝完成先退出 ISO 再開機
@@ -64,13 +65,20 @@ sudo passwd root
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
 
-& $vbm controlvm "Linux-01" acpipowerbutton       # 等 VMState 變成 poweroff
-& $vbm modifyvm "Linux-01" --nic1 bridged `
-        --bridgeadapter1 "Intel(R) 82574L Gigabit Network Connection"
+```powershell
+& $vbm controlvm "Linux-01" acpipowerbutton
+```
 
-& $vbm showvminfo "Linux-01" --machinereadable |
-    Select-String 'nic1=|bridgeadapter1='
+說明：等 VMState 變成 poweroff
+
+```powershell
+& $vbm modifyvm "Linux-01" --nic1 bridged --bridgeadapter1 "Intel(R) 82574L Gigabit Network Connection"
+```
+
+```powershell
+& $vbm showvminfo "Linux-01" --machinereadable | Select-String 'nic1=|bridgeadapter1='
 ```
 
 ![showvminfo：紅框顯示 nic1=bridged 與 bridgeadapter1 為 Intel 82574L](/img/linux-23-nic-bridged.png)
@@ -106,7 +114,6 @@ dracut-initqueue: Warning: Media check failed! ... System will halt in ...
 - 安裝完成頁只有一顆按鈕 `Exit to live desktop`，文字寫「reboot your system」但**沒有重新啟動按鈕**。
 - 此時若光碟 ISO 仍掛著而重開機，會再回到 Live 的 GRUB 選單並自動進入「Test this media」（實測 `controlvm reset` 後 10 秒內即見到）。請先關機、退出 ISO 再開機。
 :::
-
 
 ![歡迎畫面：紅框「Install Fedora Linux…」](/img/linux-02-installer-welcome.png)
 
@@ -147,8 +154,13 @@ dracut-initqueue: Warning: Media check failed! ... System will halt in ...
 
 ```bash
 sudo hostnamectl set-hostname Linux-01
-sudo passwd root          # 題目未規定 root 密碼，本指南用 Skills@2025
 ```
+
+```bash
+sudo passwd root
+```
+
+說明：題目未規定 root 密碼，本指南用 Skills@2025
 
 實測：第一次 `sudo` 會出現 `[sudo] password for labadmin:`（輸入的密碼不會顯示）。`hostnamectl` 執行後 `hostnamectl | head -4` 顯示 `Static hostname: Linux-01`，但**已經開著的終端機提示符號仍是 `labadmin@fedora`**，重開機（或開新的終端機）才會變成 `labadmin@Linux-01`。`passwd root` 要輸入兩次，`Skills@2025` 被接受（顯示 `password updated successfully`），沒有出現弱密碼拒絕。
 
@@ -160,17 +172,22 @@ sudo passwd root          # 題目未規定 root 密碼，本指南用 Skills@20
 
 ![Linux-01 VM 設定：Fedora、D:\VMachine\Linux-01、nic1=bridged、記憶體 4096 MB](/img/linux-196-vminfo.png)
 
+步驟 1：先看現在的介面叫什麼（Fedora 預設是 enp0s3 / ens33 這類）
+
 ```bash
-# 1. 先看現在的介面叫什麼（Fedora 預設是 enp0s3 / ens33 這類）
 ip -br link
+```
+
+```bash
 nmcli device status
 ```
 
 附表 A 要求介面名稱為 `Eth0`。變更裝置名稱須建立 systemd `.link` 檔，僅修改 NetworkManager 連線名稱不夠：
 
+步驟 2：用 udev/systemd 把裝置改名
+OriginalName 要寫「核心原始名稱」eth0，不是 enp0s3（原因見下方警告）
+
 ```bash
-# 2. 用 udev/systemd 把裝置改名
-#    OriginalName 要寫「核心原始名稱」eth0，不是 enp0s3（原因見下方警告）
 sudo tee /etc/systemd/network/10-eth0.link > /dev/null <<'EOF'
 [Match]
 OriginalName=eth0
@@ -178,31 +195,47 @@ OriginalName=eth0
 [Link]
 Name=Eth0
 EOF
+```
 
+```bash
 sudo dracut -f
+```
+
+```bash
 sudo reboot
 ```
 
 重開後確認：
 
 ```bash
-ip -br link          # 應該看到 Eth0
+ip -br link
 ```
+
+預期：應該看到 Eth0
 
 實測（Fedora 43、VirtualBox 預設網卡，MAC `08:00:27:…`）：`dracut -f` 回傳 0；重開機後 `ip -br link` 顯示 `lo` 與 **`Eth0  UP`**，`nmcli device status` 的 DEVICE 欄也變成 `Eth0`，原本的 `Wired connection 1` 連線自動綁到它身上。
 
-```bash
-# 3. 用新的介面名建立連線並設靜態 IP
-sudo nmcli connection add type ethernet ifname Eth0 con-name Eth0 \
-  ipv4.method manual \
-  ipv4.addresses 120.118.1.100/24 \
-  ipv4.gateway 120.118.1.1 \
-  ipv4.dns 192.168.1.254
-sudo nmcli connection up Eth0
+步驟 3：用新的介面名建立連線並設靜態 IP：
 
-ip -br addr show Eth0     # 確認位址掛在 Eth0 上
-ip route                  # 確認 default via 120.118.1.1
+```bash
+sudo nmcli connection add type ethernet ifname Eth0 con-name Eth0 ipv4.method manual ipv4.addresses 120.118.1.100/24 ipv4.gateway 120.118.1.1 ipv4.dns 192.168.1.254
 ```
+
+```bash
+sudo nmcli connection up Eth0
+```
+
+```bash
+ip -br addr show Eth0
+```
+
+說明：確認位址掛在 Eth0 上
+
+```bash
+ip route
+```
+
+說明：確認 default via 120.118.1.1
 
 ::: warning 為什麼 `OriginalName=` 要寫 `eth0`（實測）
 先前這裡寫 `OriginalName=enp0s3`，照做並 `dracut -f`、重開機後 `ip -br link` **仍顯示 `enp0s3`**（實測）。原因：`OriginalName=` 比對的是核心剛建立網卡時的名稱（這張 VirtualBox 網卡是 `eth0`），不是 udev 事後改成的 `enp0s3`。此時用 `udevadm test-builtin net_setup_link /sys/class/net/enp0s3` 反而會顯示 `Config file /etc/systemd/network/10-eth0.link is applied` 與 `ID_NET_NAME=Eth0`，容易誤以為設定成功——**以重開機後的 `ip -br link` 為準**。
@@ -224,7 +257,9 @@ Linux-01 位於 WAN 網段（`120.118.1.0/24`），DNS 須指向 Server-01 的 L
 
 ```bash
 sudo groupadd LabGroup
+```
 
+```bash
 for i in $(seq 1 70); do
   n=$(printf "%02d" $i)
   sudo useradd -m -g LabGroup -s /bin/bash "Lab$n"
@@ -234,11 +269,19 @@ done
 
 驗證：
 
+用「主要群組」計數才對（useradd -g 設的是 primary group，不會出現在 getent group 的附加成員欄）
+
 ```bash
-# 用「主要群組」計數才對（useradd -g 設的是 primary group，不會出現在 getent group 的附加成員欄）
-getent passwd | awk -F: '$4=='"$(getent group LabGroup | cut -d: -f3)"' {print $1}' | wc -l   # 70
-getent passwd Lab01                                     # shell 應為 /bin/bash
+getent passwd | awk -F: '$4=='"$(getent group LabGroup | cut -d: -f3)"' {print $1}' | wc -l
 ```
+
+預期：70
+
+```bash
+getent passwd Lab01
+```
+
+預期：shell 應為 `/bin/bash`
 
 實測：迴圈跑完沒有任何輸出；上面的計數指令印出 `70`；`getent passwd Lab01` 是 `Lab01:x:1001:1001::/home/Lab01:/bin/bash`，`Lab70` 是 `…:1070:1001::/home/Lab70:/bin/bash`；`id Lab35` 為 `uid=1035(Lab35) gid=1001(LabGroup) groups=1001(LabGroup)`；`su -c true Lab01` 輸入 `Lab2025@` 通過。建立完帳號後，**登入畫面（GDM）的使用者清單變得很長**；實測捲到清單最底下，最後一位是 `Lab49`（`labadmin` 加 `Lab01`–`Lab49` 共 50 筆），`Lab50` 之後**沒有出現在清單**，所以登入時點 `Not listed?` 手動輸入帳號比較可靠。
 
@@ -302,6 +345,9 @@ sudo firewall-cmd --reload
 
 ```bash
 sudo mkdir -p /var/www/linux
+```
+
+```bash
 sudo tee /var/www/linux/index.html > /dev/null <<'EOF'
 <!DOCTYPE html>
 <html lang="zh-Hant">
@@ -325,14 +371,14 @@ EOF
 **步驟 1：在 Linux 產生含 SAN 的私鑰與 CSR**
 
 ```bash
-sudo openssl req -new -newkey rsa:2048 -nodes \
-  -keyout /etc/pki/tls/private/linux.key \
-  -out /tmp/linux.csr \
-  -subj "/C=TW/ST=Kaohsiung/O=KSVS/CN=linux.ksvs.edu" \
-  -addext "subjectAltName=DNS:linux.ksvs.edu"
-
-cat /tmp/linux.csr        # 複製整段（含 BEGIN/END）貼到 Windows 的 C:\linux.csr
+sudo openssl req -new -newkey rsa:2048 -nodes -keyout /etc/pki/tls/private/linux.key -out /tmp/linux.csr -subj "/C=TW/ST=Kaohsiung/O=KSVS/CN=linux.ksvs.edu" -addext "subjectAltName=DNS:linux.ksvs.edu"
 ```
+
+```bash
+cat /tmp/linux.csr
+```
+
+說明：複製整段（含 BEGIN/END）貼到 Windows 的 C:\linux.csr
 
 實測：指令無輸出、`/tmp/linux.csr` 與 `/etc/pki/tls/private/linux.key` 產生成功。
 
@@ -352,31 +398,56 @@ cat /tmp/linux.csr        # 複製整段（含 BEGIN/END）貼到 Windows 的 C:
 Fedora 的下載資料夾叫 `~/Downloads`（英文介面安裝，不是 `~/下載`）；用 `xdg-user-dir DOWNLOAD` 可以確認。實測兩個檔案都是 `PEM certificate`（Base 64 編碼），所以不需要轉檔：
 
 ```bash
-ls ~/Downloads                                  # certnew.cer  certnew(1).cer
+ls ~/Downloads
+```
+
+輸出會有兩個檔：`certnew.cer`、`certnew(1).cer`
+
+```bash
 file ~/Downloads/certnew.cer ~/Downloads/certnew\(1\).cer
+```
+
+```bash
 sudo cp ~/Downloads/certnew.cer /etc/pki/tls/certs/linux.crt
 ```
 
 從 Windows CA 下載的 `.cer` 可能是 DER 格式（Apache 與 `update-ca-trust` 皆須使用 PEM 格式），先以 `file` 確認，若顯示 `data` 則需轉換格式：
 
 ```bash
-file /etc/pki/tls/certs/linux.crt          # 看到 "data" 就是 DER
-sudo openssl x509 -inform der -in /etc/pki/tls/certs/linux.crt \
-  -out /etc/pki/tls/certs/linux.crt.pem
-sudo mv /etc/pki/tls/certs/linux.crt.pem /etc/pki/tls/certs/linux.crt
-sudo openssl x509 -in /etc/pki/tls/certs/linux.crt -noout -subject   # 能印出 CN 就是 PEM
+file /etc/pki/tls/certs/linux.crt
 ```
+
+說明：看到 "data" 就是 DER
+
+```bash
+sudo openssl x509 -inform der -in /etc/pki/tls/certs/linux.crt -out /etc/pki/tls/certs/linux.crt.pem
+```
+
+```bash
+sudo mv /etc/pki/tls/certs/linux.crt.pem /etc/pki/tls/certs/linux.crt
+```
+
+```bash
+sudo openssl x509 -in /etc/pki/tls/certs/linux.crt -noout -subject
+```
+
+說明：能印出 CN 就是 PEM
 
 **步驟 2B（備案）：在 Server-01 以 certreq 簽發**
 
-```powershell
-# C:\linux.csr 內容就是上面那段 Base64
-certreq -submit -config "Server-01\KSVS-Root-CA" `
-        -attrib "CertificateTemplate:WebServer" `
-        C:\linux.csr C:\linux.cer
+C:\linux.csr 內容就是上面那段 Base64：
 
-# 匯出根 CA 憑證（實測 certutil -ca.cert 會印出說明而不是匯出，改用這個）
+```powershell
+certreq -submit -config "Server-01\KSVS-Root-CA" -attrib "CertificateTemplate:WebServer" C:\linux.csr C:\linux.cer
+```
+
+匯出根 CA 憑證（實測 certutil -ca.cert 會印出說明而不是匯出，改用這個）
+
+```powershell
 $ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -match 'KSVS-Root-CA' } | Select-Object -First 1
+```
+
+```powershell
 Export-Certificate -Cert $ca -FilePath C:\ca.cer -Force
 ```
 
@@ -384,27 +455,60 @@ Export-Certificate -Cert $ca -FilePath C:\ca.cer -Force
 
 不論採用 2A 或 2B，請統一整理至 `/etc/pki/tls/certs/linux.crt`、`/etc/pki/tls/certs/ca.crt` 與 `/etc/pki/tls/private/linux.key`，避免在目前目錄下誤覆蓋檔案：
 
+不論走 2A（網頁下載）或 2B（certreq），最後都放到這兩個絕對路徑
+先把兩個檔案放到固定的 /tmp 名稱（網頁下載的 certnew.cer 也要先改名）
+
 ```bash
-# 不論走 2A（網頁下載）或 2B（certreq），最後都放到這兩個絕對路徑
-# 先把兩個檔案放到固定的 /tmp 名稱（網頁下載的 certnew.cer 也要先改名）
 sudo mv "$(xdg-user-dir DOWNLOAD)/certnew.cer" /tmp/linux.cer 2>/dev/null || true
-# ca 憑證同理：下載的檔案（2A 是 certnew(1).cer）要自己改名為 /tmp/ca.cer
+```
+
+ca 憑證同理：下載的檔案（2A 是 certnew(1).cer）要自己改名為 /tmp/ca.cer：
+
+```bash
 sudo mv "$(xdg-user-dir DOWNLOAD)/certnew(1).cer" /tmp/ca.cer 2>/dev/null || true
+```
+
+```bash
 sudo test -f /tmp/linux.cer && echo "server cert OK"
+```
+
+```bash
 sudo test -f /tmp/ca.cer    && echo "root cert OK"
+```
 
-# 若是 DER，先轉成 PEM（看到 "data" 就是 DER）
+若是 DER，先轉成 PEM（看到 "data" 就是 DER）
+
+```bash
 sudo file /tmp/linux.cer | grep -q data && sudo openssl x509 -inform der -in /tmp/linux.cer -out /tmp/linux.cer.pem && sudo mv /tmp/linux.cer.pem /tmp/linux.cer
+```
+
+```bash
 sudo file /tmp/ca.cer    | grep -q data && sudo openssl x509 -inform der -in /tmp/ca.cer    -out /tmp/ca.cer.pem    && sudo mv /tmp/ca.cer.pem    /tmp/ca.cer
+```
 
+```bash
 sudo cp /tmp/linux.cer /etc/pki/tls/certs/linux.crt
+```
+
+```bash
 sudo cp /tmp/ca.cer    /etc/pki/tls/certs/ca.crt
+```
 
-# 確認是 PEM（看到 "data" 就是 DER，要轉）
+確認是 PEM（看到 "data" 就是 DER，要轉）
+
+```bash
 sudo file /etc/pki/tls/certs/linux.crt
-sudo openssl x509 -in /etc/pki/tls/certs/linux.crt -noout -subject
+```
 
+```bash
+sudo openssl x509 -in /etc/pki/tls/certs/linux.crt -noout -subject
+```
+
+```bash
 sudo chmod 600 /etc/pki/tls/private/linux.key
+```
+
+```bash
 sudo restorecon -Rv /etc/pki/tls
 ```
 
@@ -413,19 +517,16 @@ sudo restorecon -Rv /etc/pki/tls
 #### 方式二：自簽憑證（僅供除錯，正式評分請用方式一）
 
 ```bash
-sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 \
-  -keyout /etc/pki/tls/private/linux.key \
-  -out /etc/pki/tls/certs/linux.crt \
-  -subj "/C=TW/ST=Kaohsiung/O=KSVS/CN=linux.ksvs.edu" \
-  -addext "subjectAltName=DNS:linux.ksvs.edu"
+sudo openssl req -x509 -nodes -days 825 -newkey rsa:2048 -keyout /etc/pki/tls/private/linux.key -out /etc/pki/tls/certs/linux.crt -subj "/C=TW/ST=Kaohsiung/O=KSVS/CN=linux.ksvs.edu" -addext "subjectAltName=DNS:linux.ksvs.edu"
 ```
 
 ### 建立瀏覽帳號
 
 ```bash
 sudo htpasswd -c /etc/httpd/.htpasswd root
-# 密碼輸入 Skills@2025
 ```
+
+密碼輸入 Skills@2025
 
 實測 `htpasswd -c` 會停在 `New password:` 等你輸入（接著通常還有一次確認密碼；後續的帳密驗證測試以 `Skills@2025` 通過，見下方「檢查設定、啟動、驗證」）。
 
@@ -460,11 +561,26 @@ EOF
 ### 檢查設定、啟動、驗證
 
 ```bash
-sudo httpd -t              # 設定語法檢查，必須是 Syntax OK
-sudo systemctl enable --now httpd
-sudo systemctl restart httpd   # 之後每次改設定都要 restart
+sudo httpd -t
+```
 
+說明：設定語法檢查，必須是 Syntax OK
+
+```bash
+sudo systemctl enable --now httpd
+```
+
+```bash
+sudo systemctl restart httpd
+```
+
+說明：之後每次改設定都要 restart
+
+```bash
 sudo firewall-cmd --permanent --add-service=https
+```
+
+```bash
 sudo firewall-cmd --reload
 ```
 
@@ -501,18 +617,26 @@ curl.exe -u root:Skills@2025 https://linux.ksvs.edu/ -o NUL -w "%{http_code}\n"
 檢查憑證 SAN：
 
 ```bash
-openssl s_client -connect linux.ksvs.edu:443 -servername linux.ksvs.edu </dev/null 2>/dev/null \
-  | openssl x509 -noout -subject -issuer -ext subjectAltName
+openssl s_client -connect linux.ksvs.edu:443 -servername linux.ksvs.edu </dev/null 2>/dev/null | openssl x509 -noout -subject -issuer -ext subjectAltName
 ```
 
 ### 讓 Fedora 信任內部根 CA
 
 ```bash
 sudo cp /etc/pki/tls/certs/ca.crt /etc/pki/ca-trust/source/anchors/ksvs-root-ca.crt
-sudo update-ca-trust
-# 驗證信任：在 Fedora 上抓 www 站台（不受 WK 的 IP 限制影響），不加 -k
-curl https://www.ksvs.edu/ -o /dev/null -w "%{http_code}\n"    # 200 且無憑證警告
 ```
+
+```bash
+sudo update-ca-trust
+```
+
+驗證信任：在 Fedora 上抓 www 站台（不受 WK 的 IP 限制影響），不加 -k：
+
+```bash
+curl https://www.ksvs.edu/ -o /dev/null -w "%{http_code}\n"
+```
+
+預期：`200`，且無憑證警告
 
 實測：`update-ca-trust` 沒有輸出、結束碼 0，之後 `curl https://www.ksvs.edu/` 回 `200`（沒加 `-k`）。尚未信任之前同一個指令會失敗（curl 錯誤碼 60）。
 
@@ -874,7 +998,7 @@ w32tm /stripchart /computer:time.ksvs.edu /samples:3 /dataonly
 | Server-01 轉送未啟用時 ping / DNS | 已實測會失敗；執行 [系統基本設定](/guide/system-basics) 的轉送指令後正常 |
 | `Lab01`–`Lab70`（70 個、shell `/bin/bash`） | 已實測 |
 | 離線 `dnf install`（mod_ssl 等） | 已實測，需 `offline.gpgkey`；`--allowerasing` 只在套件庫比系統新（`conflicting requests`）時才需要 |
-| 安裝與服務指令改成逐條（4～6 節） | 只改排版，指令內容不變；改版後**沒有在實機重跑** |
+| 全站指令改成「一個區塊一條指令」 | 只改排版（續行改單行、說明文字移到區塊外），指令內容不變；改版後**沒有在實機重跑**。迴圈、here-doc 與整份腳本屬於單一指令，仍是多行 |
 | 向 `KSVS-Root-CA` 申請憑證（/certsrv 網頁）、Apache HTTPS、`update-ca-trust` | 已實測；SAN、發行者正確，信任後 `www.ksvs.edu` 回 200 |
 | 帳密 + `Require ip` 存取控制 | 已用 Linux-01、Server-01 實測（403／200／401），**WK-01 → 200 未實測** |
 | GNOME 遠端桌面 5555（Server-01 `mstsc`） | 已實測可登入 `Lab01` |

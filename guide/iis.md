@@ -75,27 +75,45 @@ Install-WindowsFeature -Name Web-Server -IncludeManagementTools
 
 ```powershell
 Import-Module WebAdministration
+```
 
+```powershell
 New-WebAppPool -Name "www"
+```
 
-# New-Website 沒有 -CertificateThumbprint 這個參數，要分三步
-New-Website -Name "www" -PhysicalPath "C:\web\www" `
-            -ApplicationPool "www" -HostHeader "www.ksvs.edu" -Port 443
+`New-Website` 沒有 `-CertificateThumbprint` 這個參數，要分三步：
 
-New-WebBinding -Name "www" -Protocol https -Port 443 `
-               -HostHeader "www.ksvs.edu" -SslFlags 1
+```powershell
+New-Website -Name "www" -PhysicalPath "C:\web\www" -ApplicationPool "www" -HostHeader "www.ksvs.edu" -Port 443
+```
 
-$c = Get-ChildItem Cert:\LocalMachine\My |
-       Where-Object Subject -like "*www.ksvs.edu*" | Select-Object -First 1
+```powershell
+New-WebBinding -Name "www" -Protocol https -Port 443 -HostHeader "www.ksvs.edu" -SslFlags 1
+```
 
-# 實測：`$c | New-Item IIS:\SslBindings\...` 完全沒有作用（路徑不存在），
-# 要用 WebBinding 的 AddSslCertificate 才會真的綁上去
+```powershell
+$c = Get-ChildItem Cert:\LocalMachine\My | Where-Object Subject -like "*www.ksvs.edu*" | Select-Object -First 1
+```
+
+實測：`$c | New-Item IIS:\SslBindings\...` 完全沒有作用（路徑不存在），
+要用 WebBinding 的 AddSslCertificate 才會真的綁上去：
+
+```powershell
 $b = Get-WebBinding -Name "www" -Protocol https
-$b.AddSslCertificate($c.Thumbprint, "my")
+```
 
-# 實測 -Port 443 不會產生 http 繫結，這行通常沒東西可刪；
-# 若你的版本真的產生了 http:443 繫結（0x800700B7 衝突），才需要執行
+```powershell
+$b.AddSslCertificate($c.Thumbprint, "my")
+```
+
+實測 -Port 443 不會產生 http 繫結，這行通常沒東西可刪；
+若你的版本真的產生了 http:443 繫結（0x800700B7 衝突），才需要執行：
+
+```powershell
 Remove-WebBinding -Name "www" -Protocol http -Port 443 -HostHeader "www.ksvs.edu" -ErrorAction SilentlyContinue
+```
+
+```powershell
 Start-Website -Name "www"
 ```
 
@@ -118,6 +136,9 @@ netsh http show sslcert hostnameport=www.ksvs.edu:443
 
 ```powershell
 Get-WebBinding -Name "www"
+```
+
+```powershell
 Get-WebSite | Format-Table Name, State, PhysicalPath
 ```
 
@@ -128,8 +149,7 @@ Get-WebSite | Format-Table Name, State, PhysicalPath
 安裝 IIS 時通常已自動開通 80／443，確認規則是否啟用：
 
 ```powershell
-Get-NetFirewallRule -DisplayName "World Wide Web Services*" |
-  Format-Table DisplayName, Enabled, Direction
+Get-NetFirewallRule -DisplayName "World Wide Web Services*" | Format-Table DisplayName, Enabled, Direction
 ```
 
 必要時補開 443：
@@ -160,6 +180,9 @@ New-NetFirewallRule -DisplayName "HTTPS-In" -Direction Inbound -Protocol TCP -Lo
 
 ```powershell
 gpupdate /force
+```
+
+```powershell
 reg query "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v HomepageLocation
 ```
 
@@ -167,14 +190,33 @@ reg query "HKLM\SOFTWARE\Policies\Microsoft\Edge" /v HomepageLocation
 
 ```powershell
 $k = "HKLM:\SOFTWARE\Policies\Microsoft\Edge"
-New-Item -Path $k -Force | Out-Null
-Set-ItemProperty -Path $k -Name "HomepageLocation"        -Value "https://www.ksvs.edu" -Type String
-Set-ItemProperty -Path $k -Name "HomepageIsNewTabPage"    -Value 0 -Type DWord
-# 開機／登入時直接開首頁
-Set-ItemProperty -Path $k -Name "RestoreOnStartup" -Value 4 -Type DWord
+```
 
-# RestoreOnStartupURLs 是「子鍵 + 編號值」，不是根鍵下的 MultiString
+```powershell
+New-Item -Path $k -Force | Out-Null
+```
+
+```powershell
+Set-ItemProperty -Path $k -Name "HomepageLocation"        -Value "https://www.ksvs.edu" -Type String
+```
+
+```powershell
+Set-ItemProperty -Path $k -Name "HomepageIsNewTabPage"    -Value 0 -Type DWord
+```
+
+開機／登入時直接開首頁：
+
+```powershell
+Set-ItemProperty -Path $k -Name "RestoreOnStartup" -Value 4 -Type DWord
+```
+
+RestoreOnStartupURLs 是「子鍵 + 編號值」，不是根鍵下的 MultiString：
+
+```powershell
 New-Item -Path "$k\RestoreOnStartupURLs" -Force | Out-Null
+```
+
+```powershell
 Set-ItemProperty -Path "$k\RestoreOnStartupURLs" -Name "1" -Value "https://www.ksvs.edu" -Type String
 ```
 

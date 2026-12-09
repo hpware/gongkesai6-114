@@ -28,6 +28,9 @@
 
 ```powershell
 Rename-Computer -NewName "Server-01" -Force
+```
+
+```powershell
 Restart-Computer -Force
 ```
 
@@ -69,22 +72,32 @@ C: 不會自動命名為 `System`，D: 也可能尚未格式化而顯示為 RAW�
 
 ### PowerShell
 
-::: danger 先確認狀態再決定是否取消註解
-`Format-Volume` 會清空 D: 且無法復原。僅在 `Get-Volume` 顯示 D: 為 RAW 或無檔案系統時，才取消該行註解並執行一次。
+::: danger 先確認狀態，再決定要不要執行 Format-Volume
+`Format-Volume` 會清空 D: 且無法復原。僅在 `Get-Volume` 顯示 D: 為 RAW 或無檔案系統時，才執行下面標明「才需要格式化」的那一段；D: 已是 NTFS 就**跳過它**。
 :::
 
+先看目前狀態，決定走哪一條：
+
 ```powershell
-# 先看目前狀態，決定走哪一條
 Get-Volume | Format-Table DriveLetter, FileSystemLabel, FileSystem, Size
+```
 
-# C: 只改標籤（不要格式化系統碟）
+C: 只改標籤（不要格式化系統碟）
+
+```powershell
 Set-Volume -DriveLetter C -NewFileSystemLabel "System"
+```
 
-# 情況一：D: 已是 NTFS → 只改標籤（安全）
+情況一：D: 已是 NTFS → 只改標籤（安全）
+
+```powershell
 Set-Volume -DriveLetter D -NewFileSystemLabel "VMachine"
+```
 
-# 情況二：D: 是 RAW／空白的資料磁碟才需要格式化（會清空）
-# Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel "VMachine" -Confirm:$false
+情況二：D: 是 RAW／空白的資料磁碟才需要格式化（**會清空**）。只有 `Get-Volume` 顯示 D: 為 RAW 時才執行這一行：
+
+```powershell
+Format-Volume -DriveLetter D -FileSystem NTFS -NewFileSystemLabel "VMachine" -Confirm:$false
 ```
 
 ## 3. 網路介面名稱與 IP
@@ -118,16 +131,31 @@ Status Up）。這種情況**不要再跑 `hostonlyif create`**，直接改名�
 
 ```powershell
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
 
-# 先看有沒有；沒有才建立
+先看有沒有；沒有才建立：
+
+```powershell
 & $vbm list hostonlyifs
+```
+
+```powershell
 & $vbm hostonlyif create
+```
 
-# 用「實際」名稱（可能是 ...Adapter #2）
+用「實際」名稱（可能是 ...Adapter #2）
+
+```powershell
 $lan = (& $vbm list hostonlyifs | Select-String '^Name:').ToString().Split(':')[1].Trim()
-& $vbm hostonlyif ipconfig "$lan" --ip 192.168.1.254 --netmask 255.255.255.0
+```
 
-# 內建 DHCP 若是 Enabled 才需要關（正確旗標是 --disable，不是 --enable off）
+```powershell
+& $vbm hostonlyif ipconfig "$lan" --ip 192.168.1.254 --netmask 255.255.255.0
+```
+
+內建 DHCP 若是 Enabled 才需要關（正確旗標是 --disable，不是 --enable off）
+
+```powershell
 & $vbm dhcpserver modify --ifname "$lan" --disable
 ```
 
@@ -152,16 +180,21 @@ $lan = (& $vbm list hostonlyifs | Select-String '^Name:').ToString().Split(':')[
 
 ### PowerShell
 
-```powershell
-# 先看介面索引與名稱，認出哪張是 Host-Only（LAN）、哪張是實體網卡（WAN）
-Get-NetAdapter | Format-Table ifIndex, Name, InterfaceDescription, Status
+先看介面索引與名稱，認出哪張是 Host-Only（LAN）、哪張是實體網卡（WAN）
 
-# 改名：不要寫死 ifIndex（每台機器不一樣），用描述去抓物件
-#   實測不同次安裝 Host-Only 的 ifIndex 出現過 11、9，寫死會把 WAN 誤改成 LAN
-Get-NetAdapter | Where-Object InterfaceDescription -like '*Host-Only*' |
-    Rename-NetAdapter -NewName "LAN"
-Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' |
-    Rename-NetAdapter -NewName "WAN"
+```powershell
+Get-NetAdapter | Format-Table ifIndex, Name, InterfaceDescription, Status
+```
+
+改名：不要寫死 ifIndex（每台機器不一樣），用描述去抓物件
+實測不同次安裝 Host-Only 的 ifIndex 出現過 11、9，寫死會把 WAN 誤改成 LAN：
+
+```powershell
+Get-NetAdapter | Where-Object InterfaceDescription -like '*Host-Only*' | Rename-NetAdapter -NewName "LAN"
+```
+
+```powershell
+Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' | Rename-NetAdapter -NewName "WAN"
 ```
 
 ![hostonlyifs、Get-NetAdapter ifIndex 與 LAN 位址對照](/img/system-basics-14-ifindex.png)
@@ -174,14 +207,21 @@ Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' |
 `InterfaceDescription -like '*Host-Only*'` 才抓得到；用 `-Name` 會抓不到。
 :::
 
+位址：LAN 已由 VBoxManage 設好，先確認；WAN 這張實體網卡才是這裡要填的：
+
 ```powershell
-# 位址：LAN 已由 VBoxManage 設好，先確認；WAN 這張實體網卡才是這裡要填的
 Get-NetIPAddress -AddressFamily IPv4 | Format-Table InterfaceAlias, IPAddress, PrefixLength
+```
 
-# LAN 沒有 192.168.1.254 時才需要這一行（已經有值就會報 already exists）
+LAN 沒有 192.168.1.254 時才需要這一行（已經有值就會報 already exists）
+
+```powershell
 New-NetIPAddress -InterfaceAlias "LAN" -IPAddress 192.168.1.254 -PrefixLength 24
+```
 
-# WAN 一定要自己設，預設閘道留空
+WAN 一定要自己設，預設閘道留空：
+
+```powershell
 New-NetIPAddress -InterfaceAlias "WAN" -IPAddress 120.118.1.1 -PrefixLength 24
 ```
 
@@ -209,20 +249,26 @@ WK-01 在 LAN（`192.168.1.0/24`），Linux-01 在 WAN（`120.118.1.0/24`）。�
 
 ```powershell
 Install-WindowsFeature -Name Routing -IncludeManagementTools
-# 本次實測 Restart Needed 是 False（沒有要求重開機）；若你的畫面顯示 True，
-# 先重開機再往下做（True 的情形本次沒有重現）
+```
 
-# 兩張網卡都要開 Forwarding
-Get-NetIPInterface -AddressFamily IPv4 |
-  Set-NetIPInterface -Forwarding Enabled
+本次實測 Restart Needed 是 False（沒有要求重開機）；若你的畫面顯示 True，
+先重開機再往下做（True 的情形本次沒有重現）
+兩張網卡都要開 Forwarding：
 
-# 持久化（重開機也有效）
-Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters" `
-                 -Name "IPEnableRouter" -Value 1 -Type DWord
+```powershell
+Get-NetIPInterface -AddressFamily IPv4 | Set-NetIPInterface -Forwarding Enabled
+```
 
-# 這次查詢只是「設定當下」
-Get-NetIPInterface -AddressFamily IPv4 |
-  Format-Table InterfaceAlias, Forwarding -Auto
+持久化（重開機也有效）
+
+```powershell
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters" -Name "IPEnableRouter" -Value 1 -Type DWord
+```
+
+這次查詢只是「設定當下」：
+
+```powershell
+Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, Forwarding -Auto
 ```
 
 ::: danger 設定完務必重開機複查
@@ -230,9 +276,14 @@ Get-NetIPInterface -AddressFamily IPv4 |
 
 ```powershell
 Restart-Computer -Force
-# 重開後
+```
+
+重開後：
+
+```powershell
 Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, Forwarding -Auto
 ```
+
 :::
 
 ### 做法二：用 RRAS 設定 LAN 路由
@@ -251,7 +302,13 @@ Install-WindowsFeature -Name RemoteAccess,Routing -IncludeManagementTools
 
 ```powershell
 ping 120.118.1.100
+```
+
+```powershell
 curl.exe -u root:Skills@2025 https://linux.ksvs.edu/
+```
+
+```powershell
 w32tm /query /status
 ```
 
@@ -269,6 +326,9 @@ Set-DnsClientServerAddress -InterfaceAlias "LAN" -ServerAddresses 127.0.0.1
 
 ```powershell
 hostname
+```
+
+```powershell
 ipconfig /all
 ```
 

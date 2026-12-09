@@ -20,7 +20,13 @@
 
 ```powershell
 $path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+```
+
+```powershell
 New-ItemProperty -Path $path -Name "DisableLogonBackgroundImage" -Value 1 -PropertyType DWord -Force
+```
+
+```powershell
 New-ItemProperty -Path $path -Name "EnableFirstLogonAnimation" -Value 0 -PropertyType DWord -Force
 ```
 
@@ -43,15 +49,37 @@ PowerShell 建立方式：
 
 ```powershell
 $startup = [Environment]::GetFolderPath("Startup")
+```
 
+```powershell
 $edge = New-Object -ComObject WScript.Shell
-$s1 = $edge.CreateShortcut("$startup\Microsoft Edge.lnk")
-$s1.TargetPath = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
-$s1.Arguments = "https://www.ksvs.edu"
-$s1.Save()
+```
 
+```powershell
+$s1 = $edge.CreateShortcut("$startup\Microsoft Edge.lnk")
+```
+
+```powershell
+$s1.TargetPath = "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"
+```
+
+```powershell
+$s1.Arguments = "https://www.ksvs.edu"
+```
+
+```powershell
+$s1.Save()
+```
+
+```powershell
 $s2 = $edge.CreateShortcut("$startup\Calculator.lnk")
+```
+
+```powershell
 $s2.TargetPath = "C:\Windows\System32\calc.exe"
+```
+
+```powershell
 $s2.Save()
 ```
 
@@ -61,7 +89,13 @@ $s2.Save()
 
 ```powershell
 $run = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run"
+```
+
+```powershell
 Set-ItemProperty -Path $run -Name "MSEDGE" -Value '"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" https://www.ksvs.edu'
+```
+
+```powershell
 Set-ItemProperty -Path $run -Name "CALC"  -Value "C:\Windows\System32\calc.exe"
 ```
 
@@ -70,8 +104,7 @@ Set-ItemProperty -Path $run -Name "CALC"  -Value "C:\Windows\System32\calc.exe"
 不同版本可能位於 `Program Files` 或 `Program Files (x86)`：
 
 ```powershell
-Get-ChildItem "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
-              "C:\Program Files\Microsoft\Edge\Application\msedge.exe" -ErrorAction SilentlyContinue
+Get-ChildItem "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "C:\Program Files\Microsoft\Edge\Application\msedge.exe" -ErrorAction SilentlyContinue
 ```
 
 ## 3. NTP 校時（第 8 項）
@@ -84,8 +117,17 @@ NTP 服務由 **Linux-01** 提供，DNS 將 `time.ksvs.edu` 指向 `120.118.1.10
 
 ```powershell
 w32tm /config /manualpeerlist:"time.ksvs.edu,0x8" /syncfromflags:manual /reliable:no /update
+```
+
+```powershell
 Restart-Service w32time
+```
+
+```powershell
 w32tm /resync
+```
+
+```powershell
 w32tm /query /status
 ```
 
@@ -95,24 +137,53 @@ w32tm /query /status
 
 ### Linux-01（Fedora）：提供 NTP 服務
 
+無 Internet 時改用離線套件庫（套件準備見「RPM 套件（一）線上」與「（二）離線」兩章）
+
 ```bash
-# 無 Internet 時改用離線套件庫（套件準備見「RPM 套件（一）線上」與「（二）離線」兩章）
-sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms chrony
+sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=offline.gpgkey=file:///etc/pki/rpm-gpg/RPM-GPG-KEY-fedora-43-x86_64 chrony
+```
 
-# 無對外網路時：不要留抓不到的上游，改用本機時鐘當來源（同 Linux 章 §6）
+無對外網路時：不要留抓不到的上游，改用本機時鐘當來源（同 Linux 章 §6）
+
+```bash
 sudo sed -i 's/^pool /#pool /' /etc/chrony.conf
+```
+
+```bash
 grep -q '^local stratum' /etc/chrony.conf || echo 'local stratum 10' | sudo tee -a /etc/chrony.conf
+```
 
-# 允許內網用戶端校時
+允許內網用戶端校時：
+
+```bash
 echo "allow 192.168.0.0/16" | sudo tee -a /etc/chrony.conf
+```
+
+```bash
 echo "allow 120.118.0.0/16" | sudo tee -a /etc/chrony.conf
+```
 
+```bash
 sudo systemctl enable --now chronyd
-sudo systemctl restart chronyd      # 剛追加 allow，要 restart 才會載入
-sudo firewall-cmd --permanent --add-service=ntp
-sudo firewall-cmd --reload
+```
 
-# 確認有在監聽 123/UDP
+```bash
+sudo systemctl restart chronyd
+```
+
+說明：剛追加 allow，要 restart 才會載入
+
+```bash
+sudo firewall-cmd --permanent --add-service=ntp
+```
+
+```bash
+sudo firewall-cmd --reload
+```
+
+確認有在監聽 123/UDP：
+
+```bash
 sudo ss -lunp | grep 123
 ```
 
@@ -137,9 +208,7 @@ VirtualBox 預設會與宿主機同步時間，測試校時時可先關閉 Guest
 - 設定方式：在 Server-01 以 `Set-GPRegistryValue` 寫入 `Default Domain Policy`（實測此 GPO 原本在 `Policies\System` 下沒有任何值）：
 
   ```powershell
-  Set-GPRegistryValue -Name "Default Domain Policy" `
-    -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" `
-    -ValueName EnableFirstLogonAnimation -Type DWord -Value 0
+  Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" -ValueName EnableFirstLogonAnimation -Type DWord -Value 0
   ```
 
   這寫入的是上面「GPO 路徑」那條原則對應的同一個登錄值；**GPO 主控台的圖形介面路徑（系統管理範本 → 系統 → 登入）本輪沒有點過**。`DisableLogonBackgroundImage` 也沒有測。
