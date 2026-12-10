@@ -6,7 +6,7 @@ next: false
 
 ::: info 本章對應
 第 3 項：`Notebook-01` 桌面文字設定、OpenOffice 僅安裝 Write 與 Impress、開機時自動於背景啟動 Write。
-另含第 1 項第 5 款（加入 AD 並以 AD 帳號登入後自動啟動 Edge 與小算盤）、第 8 項（時間同步）與第 1 項第 9 款（5555 埠遠端桌面連到 `Linux-01`）中和 `Notebook-01` 有關的檢查。
+另含評分表第 5 項第 2 款（加入 AD 並以 AD 帳號登入後自動啟動 Edge 與小算盤）、第 8 項（時間同步）與第 9 項（5555 埠遠端桌面連到 `Linux-01`）中和 `Notebook-01` 有關的檢查。
 :::
 
 ::: warning 截圖取自虛擬機替代機，不是實體筆記型電腦
@@ -135,7 +135,7 @@ VirtualBox 視窗預設比客體畫面小，OOBE 的按鈕會被切掉。用 **�
 
 **全新安裝的 Windows 11 不允許在 OOBE 建立叫 `Administrator` 的帳號**，會出現上圖的紅字。這是實測結果，不是打錯字。
 
-處理方式：先建一個臨時帳號（本章用 `SetupUser`），裝好後再啟用內建 Administrator（§4.3）。
+處理方式：先建一個臨時帳號（本章用 `SetupUser`），裝好後再啟用內建 Administrator（§4.4）。
 
 ::: danger 密碼不要出現在畫面
 密碼欄位只顯示圓點。截圖時請在**輸入密碼前**先拍，或確認畫面只看得到圓點。本章所有截圖都沒有明文密碼。
@@ -300,6 +300,8 @@ $g = [Drawing.Graphics]::FromImage($b)
 $g.Clear([Drawing.Color]::Black)
 ```
 
+字型：本指南的實驗機只有 `PMingLiU-ExtB`，所以寫這個。若你已經照上面的提示裝好一般的新細明體，把 `'PMingLiU-ExtB'` 改成 `'PMingLiU'` 再執行；字型名稱寫錯時 Windows 會**默默改用別的字型**，不會報錯。
+
 ```powershell
 $f  = New-Object Drawing.Font 'PMingLiU-ExtB',72
 ```
@@ -367,7 +369,7 @@ $b.Dispose()
 
 ## 7. 登入後自動啟動 Edge 與小算盤
 
-第 1 項第 5 款要求：以 AD 帳號登入後**自動啟動 Edge 瀏覽器及小算盤**。做法是把捷徑放進「所有使用者」的啟動資料夾，這樣任何帳號登入都生效。
+評分表第 5 項第 2 款要求：以 AD 帳號登入後**自動啟動 Edge 瀏覽器及小算盤**。做法是把捷徑放進「所有使用者」的啟動資料夾，這樣任何帳號登入都生效。
 
 ```powershell
 $s = New-Object -ComObject WScript.Shell
@@ -652,8 +654,8 @@ tzutil /g
 > **第 3 項｜Notebook-xx 桌面文字設定、OpenOffice 軟體安裝 Write、Impress｜10 分**
 > 評分說明：1. 藍色新細明體 72 字號、含〈學校名稱〉、〈科別名稱〉、〈崗位號碼〉、〈選手姓名〉等。2. 依指定內容安裝 Office 軟體並於重開機時自動於背景啟動 Write。
 
-> **第 1 項第 5 款**（節錄）｜Notebook-xx 正確加入 AD 且可透過 AD 登入，登入後自動啟動 Edge 瀏覽器及小算盤。
+> **評分表第 5 項第 2 款**（節錄）｜Notebook-xx 正確加入 AD 且可透過 AD 登入，登入後自動啟動 Edge 瀏覽器及小算盤。
 
-> **第 1 項第 9 款**｜Notebook-xx 使用 5555 埠遠端桌面連線操控 Linux-xx。
+> **評分表第 9 項**｜Notebook-xx 使用 5555 埠遠端桌面連線操控 Linux-xx。
 
 > **第 8 項**｜NTP 功能設定：以 `time.ksvs.edu` 作為服務指向，`Notebook-xx`、實體機與虛擬機之系統時間皆須與其同步。

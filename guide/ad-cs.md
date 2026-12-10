@@ -142,7 +142,7 @@ $ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*
 Export-Certificate -Cert $ca -FilePath C:\KSVS-Root-CA.cer
 ```
 
-用 GPO 派送（需先在 GPO 中匯入，或直接放到用戶端）
+下面這條要在**用戶端**（例如 WK-01）以系統管理員身分執行，不是在 Server-01：先把 `C:\KSVS-Root-CA.cer` 複製到用戶端的 `C:\`，再匯入（這條本指南沒有實測，因為企業根 CA 已自動派送到 WK-01）：
 
 ```powershell
 Import-Certificate -FilePath C:\KSVS-Root-CA.cer -CertStoreLocation Cert:\LocalMachine\Root

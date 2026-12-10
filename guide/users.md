@@ -11,7 +11,7 @@
 | Server-01 | `Teacher01`–`Teacher60` | `TeacherGroup` | `Teacher2025@` | – |
 | Server-01 | `Student01`–`Student100` | `StudentGroup` | `Student2025@` | – |
 | Linux-01 | `Lab01`–`Lab70` | `LabGroup` | `Lab2025@` | `/bin/bash` |
-| Notebook-01 | `NBUser` | `Users` | `Skills2025@` | – |
+| Notebook-01 | `NBuser` | `Users` | `Skills2025@` | – |
 
 ## 0. 先關閉密碼複雜性（順序很重要）
 
@@ -28,6 +28,8 @@ Get-ADDefaultDomainPasswordPolicy -Identity ksvs.edu | Format-List ComplexityEna
 
 ![密碼原則查詢：紅框 ComplexityEnabled 為 False](/img/users-01-password-policy.png)
 :::
+
+試題沒有規定網域密碼原則，本指南建完帳號後就讓複雜性維持關閉。想恢復也可以：在第 3 節學生帳號建完之後執行 `Set-ADDefaultDomainPasswordPolicy -Identity ksvs.edu -ComplexityEnabled $true`。已經建好的帳號不受影響（本指南沒有實測恢復這一步）。
 
 ## 1. 建立群組
 
@@ -290,17 +292,21 @@ Get-ADUser -Filter "SamAccountName -eq 'Student02'"
 | 裝置 | 做法 |
 | --- | --- |
 | Linux-01 | 見 [Linux-01（Fedora）](/guide/linux#_3-建立-lab01–lab70) |
-| Notebook-01 | 本機帳號 `NBUser`，密碼 `Skills2025@`，加入 `Users` 群組 |
+| Notebook-01 | 本機帳號 `NBuser`，密碼 `Skills2025@`，加入 `Users` 群組 |
 
-Notebook-01 須加入 `ksvs.edu` 網域（第 5 項要求可用 AD 登入），同時保留本機 `NBUser` 帳號：
-
-```powershell
-net user NBUser Skills2025@ /add
-```
+Notebook-01 須加入 `ksvs.edu` 網域（第 5 項要求可用 AD 登入），同時保留本機 `NBuser` 帳號：
 
 ```powershell
-net localgroup Users NBUser /add
+net user NBuser Skills2025@ /add
 ```
+
+新增的本機帳號預設就在 `Users` 群組裡，不必再加（再加一次會回報「已經是群組成員」）。確認：
+
+```powershell
+net localgroup Users
+```
+
+預期：成員清單裡有 `NBuser`（已在 WK-01 實測，見 [Notebook-01 章](/guide/notebook) §4.4）。
 
 ## 常見問題
 

@@ -193,19 +193,7 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 ## 3. 建立 WK-01（Windows 11，100 GB／C 70 + D 30）
 
-安裝媒體同樣以 ISO 檔為優先，僅在實體光碟或宿主機光碟機情境下改用 `host:`；裝完由 **裝置 → 光碟機 → 退出** 卸載媒體：
-
-最常見：Windows 11 ISO 檔：
-
-```powershell
-& $vbm storagectl "WK-01" --name "IDE" --add ide
-```
-
-```powershell
-& $vbm storageattach "WK-01" --storagectl "IDE" --port 1 --device 0 --type dvddrive --medium "D:\iso\Win11_English_x64.iso"
-```
-
-光碟在機器裡時，把上一個 `storageattach` 的 `--medium` 參數改成 `host:E:`（`E:` 依實際光碟機代號）。
+先用下面的「圖形介面」建立 WK-01，建好之後再掛安裝媒體（順序不能反過來，VM 不存在時 `storageattach` 會失敗）。
 
 ### 圖形介面
 
@@ -235,6 +223,30 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 ![設定 → 系統 → 主機板：實作機設為 TPM 2.0、勾選 UEFI、未勾安全開機（EFI、TPM 與安全開機皆非題目要求）](/img/virtualbox-20-wk-efi-tpm.png)
 
 ![設定 → 網路 → 介面卡 1：僅限主機，選取 VirtualBox Host-Only Ethernet Adapter](/img/virtualbox-21-wk-hostonly.png)
+
+### 掛載安裝媒體
+
+安裝媒體以 ISO 檔為優先，僅在實體光碟或宿主機光碟機情境下改用 `host:`；裝完由 **裝置 → 光碟機 → 退出** 卸載媒體。**建立精靈裡已經選了 ISO 的話，這一段整個跳過**（精靈已經建好光碟機，再加一個 IDE 控制器沒有必要）。
+
+這是新開的 PowerShell 時，先重新設定 `$vbm`：
+
+```powershell
+$vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
+
+加一個 IDE 控制器：
+
+```powershell
+& $vbm storagectl "WK-01" --name "IDE" --add ide
+```
+
+掛上 Windows 11 ISO：
+
+```powershell
+& $vbm storageattach "WK-01" --storagectl "IDE" --port 1 --device 0 --type dvddrive --medium "D:\iso\Win11_English_x64.iso"
+```
+
+光碟在機器裡時，把上一個 `storageattach` 的 `--medium` 參數改成 `host:E:`（`E:` 依實際光碟機代號）。
 
 ### Windows 11 的硬體檢查
 
@@ -428,6 +440,10 @@ Status:  Up
 ![VirtualBox 機器清單：紅框顯示 Linux 與 WK 兩台（實作機命名為 Linux-XX／WK-XX）](/img/virtualbox-22-vm-list.png)
 
 用指令檢查名稱、位置與磁碟容量：
+
+```powershell
+$vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
+```
 
 ```powershell
 & $vbm list hostonlyifs | Select-String "Name:|IPAddress:"

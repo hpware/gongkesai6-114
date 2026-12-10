@@ -73,6 +73,8 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 
 說明：等 VMState 變成 poweroff
 
+引號內的 `Intel(R) 82574L Gigabit Network Connection` 是本指南實驗機的網卡名稱，**你的機器不會一樣**：請換成上面 `list bridgedifs` 列出、接 WAN 的那張的 `Name`。名稱不對時 VBoxManage 只會印警告（`doesn't seem to exist`），不會真的橋接。
+
 ```powershell
 & $vbm modifyvm "Linux-01" --nic1 bridged --bridgeadapter1 "Intel(R) 82574L Gigabit Network Connection"
 ```
@@ -407,41 +409,21 @@ ls ~/Downloads
 file ~/Downloads/certnew.cer ~/Downloads/certnew\(1\).cer
 ```
 
-```bash
-sudo cp ~/Downloads/certnew.cer /etc/pki/tls/certs/linux.crt
-```
-
-從 Windows CA 下載的 `.cer` 可能是 DER 格式（Apache 與 `update-ca-trust` 皆須使用 PEM 格式），先以 `file` 確認，若顯示 `data` 則需轉換格式：
-
-```bash
-file /etc/pki/tls/certs/linux.crt
-```
-
-說明：看到 "data" 就是 DER
-
-```bash
-sudo openssl x509 -inform der -in /etc/pki/tls/certs/linux.crt -out /etc/pki/tls/certs/linux.crt.pem
-```
-
-```bash
-sudo mv /etc/pki/tls/certs/linux.crt.pem /etc/pki/tls/certs/linux.crt
-```
-
-```bash
-sudo openssl x509 -in /etc/pki/tls/certs/linux.crt -noout -subject
-```
-
-說明：能印出 CN 就是 PEM
+轉成 PEM（需要時）與複製到正式路徑，都放在下面的步驟 3 一起做。
 
 **步驟 2B（備案）：在 Server-01 以 certreq 簽發**
 
-C:\linux.csr 內容就是上面那段 Base64：
+::: warning 未實測
+2B 這條備案本指南**沒有整條跑過**（`certreq -submit` 的寫法在 `www` 憑證那一章實測過）。CSR 要從 Linux-01 帶到 Server-01：最簡單的是在 Server-01 用記事本開新檔，把 `cat /tmp/linux.csr` 印出的整段（含 `BEGIN`／`END` 兩行）打進去，存成 `C:\linux.csr`。簽好的 `C:\linux.cer`、`C:\ca.cer` 再用同樣的方式（或 VirtualBox 共用資料夾）帶回 Linux-01，放到 `/tmp/linux.cer`、`/tmp/ca.cer`。
+:::
+
+`C:\linux.csr` 內容就是上面那段 Base64：
 
 ```powershell
 certreq -submit -config "Server-01\KSVS-Root-CA" -attrib "CertificateTemplate:WebServer" C:\linux.csr C:\linux.cer
 ```
 
-匯出根 CA 憑證（實測 certutil -ca.cert 會印出說明而不是匯出，改用這個）
+匯出根 CA 憑證（用 `Export-Certificate`；先前測試曾記錄 `certutil -ca.cert` 只印出說明、沒有匯出，但沒有留下紀錄可查）：
 
 ```powershell
 $ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -match 'KSVS-Root-CA' } | Select-Object -First 1
@@ -455,43 +437,58 @@ Export-Certificate -Cert $ca -FilePath C:\ca.cer -Force
 
 不論採用 2A 或 2B，請統一整理至 `/etc/pki/tls/certs/linux.crt`、`/etc/pki/tls/certs/ca.crt` 與 `/etc/pki/tls/private/linux.key`，避免在目前目錄下誤覆蓋檔案：
 
-不論走 2A（網頁下載）或 2B（certreq），最後都放到這兩個絕對路徑
-先把兩個檔案放到固定的 /tmp 名稱（網頁下載的 certnew.cer 也要先改名）
+先把兩個檔案放到固定的 `/tmp` 名稱。走 2A 的話，下載的 `certnew.cer` 是伺服器憑證：
 
 ```bash
-sudo mv "$(xdg-user-dir DOWNLOAD)/certnew.cer" /tmp/linux.cer 2>/dev/null || true
+sudo mv "$(xdg-user-dir DOWNLOAD)/certnew.cer" /tmp/linux.cer
 ```
 
-ca 憑證同理：下載的檔案（2A 是 certnew(1).cer）要自己改名為 /tmp/ca.cer：
+2A 下載的第二個檔 `certnew(1).cer` 是根 CA 憑證：
 
 ```bash
-sudo mv "$(xdg-user-dir DOWNLOAD)/certnew(1).cer" /tmp/ca.cer 2>/dev/null || true
+sudo mv "$(xdg-user-dir DOWNLOAD)/certnew(1).cer" /tmp/ca.cer
+```
+
+走 2B 的話，跳過上面兩條，把帶回來的檔案直接放成 `/tmp/linux.cer` 與 `/tmp/ca.cer`。確認兩個檔都在：
+
+```bash
+ls -l /tmp/linux.cer /tmp/ca.cer
+```
+
+看格式：
+
+```bash
+file /tmp/linux.cer /tmp/ca.cer
+```
+
+預期：兩個都是 `PEM certificate`，那就直接跳到下面的 `cp`。某一個顯示 `data` 才是 DER，要先轉成 PEM。`linux.cer` 是 DER 時：
+
+```bash
+sudo openssl x509 -inform der -in /tmp/linux.cer -out /tmp/linux.cer.pem
 ```
 
 ```bash
-sudo test -f /tmp/linux.cer && echo "server cert OK"
+sudo mv /tmp/linux.cer.pem /tmp/linux.cer
+```
+
+`ca.cer` 是 DER 時：
+
+```bash
+sudo openssl x509 -inform der -in /tmp/ca.cer -out /tmp/ca.cer.pem
 ```
 
 ```bash
-sudo test -f /tmp/ca.cer    && echo "root cert OK"
+sudo mv /tmp/ca.cer.pem /tmp/ca.cer
 ```
 
-若是 DER，先轉成 PEM（看到 "data" 就是 DER）
-
-```bash
-sudo file /tmp/linux.cer | grep -q data && sudo openssl x509 -inform der -in /tmp/linux.cer -out /tmp/linux.cer.pem && sudo mv /tmp/linux.cer.pem /tmp/linux.cer
-```
-
-```bash
-sudo file /tmp/ca.cer    | grep -q data && sudo openssl x509 -inform der -in /tmp/ca.cer    -out /tmp/ca.cer.pem    && sudo mv /tmp/ca.cer.pem    /tmp/ca.cer
-```
+複製到正式路徑：
 
 ```bash
 sudo cp /tmp/linux.cer /etc/pki/tls/certs/linux.crt
 ```
 
 ```bash
-sudo cp /tmp/ca.cer    /etc/pki/tls/certs/ca.crt
+sudo cp /tmp/ca.cer /etc/pki/tls/certs/ca.crt
 ```
 
 確認是 PEM（看到 "data" 就是 DER，要轉）
@@ -557,6 +554,8 @@ EOF
 ```
 
 兩個授權條件務必寫在同一個 `RequireAll` 區塊內；拆成兩個 `<Directory /var/www/linux>` 區塊時，Apache 預設 `AuthMerging` 為 `Off` 會讓後者覆蓋前者，導致帳密驗證失效。使用自簽憑證除錯時，先註解 `SSLCertificateChainFile`。
+
+`SSLCertificateChainFile` 在 Apache 2.4.8 之後的官方文件中標為過時（建議改成把 CA 憑證接在 `SSLCertificateFile` 那個檔案的後面）。本指南的設定在實驗室（httpd 2.4.69）可以正常連線，用戶端信任的是根 CA 本身，所以照原樣保留；這一行實際上有沒有被套用，本指南沒有另外確認。
 
 ### 檢查設定、啟動、驗證
 
@@ -660,7 +659,7 @@ sudo dnf install -y --disablerepo='*' /tmp/mod_ssl-*.rpm
 sudo systemctl restart httpd
 ```
 
-實測 `httpd` 監聽 80 與 443 埠，Windows 端執行 `curl.exe https://linux.ksvs.edu/` 回傳 200，憑證為 `subject=CN=linux.ksvs.edu`、`issuer=CN=KSVS-Root-CA`。
+實測 `httpd` 監聽 80 與 443 埠。當時**還沒加上** `Require ip` 限制，Windows 端執行 `curl.exe https://linux.ksvs.edu/` 回傳 200；加上限制之後從 Server-01 連會是 `403`，這是正常的（見上方「本指南實測沒有用 WK-01 測到 200」的表格）。當時的憑證為 `subject=CN=linux.ksvs.edu`、`issuer=CN=KSVS-Root-CA`。
 
 ![httpd 狀態：enabled／active；下方 403 為尚未建立 index.html 所致，非憑證問題](/img/linux-194-httpd.png)
 

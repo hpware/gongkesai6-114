@@ -37,7 +37,7 @@ New-Item -ItemType Directory -Path C:\web\www -Force
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head><meta charset="utf-8"><title>KSVS</title></head>
-<body style="font-family:'Microsoft JhengHei';text-align:center;margin-top:12%">
+<body style="font-family:'Microsoft JhengHei';text-align:center;margin-top:12%;color:red">
   <h1>學校名稱：岡山農工</h1>
   <h1>科別名稱：資訊科</h1>
   <h1>崗位號碼：01</h1>
@@ -46,6 +46,8 @@ New-Item -ItemType Directory -Path C:\web\www -Force
 </html>
 '@ | Set-Content -Path C:\web\www\index.html -Encoding UTF8
 ```
+
+試題圖 3 的四行字是紅色粗體，所以 `body` 加了 `color:red`（`<h1>` 本來就是粗體）。題目文字只寫「如圖 3 範例所示」，沒有說會不會檢查顏色。加上顏色是之後才改的，本章截圖仍是加顏色之前的黑字版本。
 
 ## 3. 建立 HTTPS 站台
 
@@ -86,6 +88,14 @@ New-WebAppPool -Name "www"
 ```powershell
 New-Website -Name "www" -PhysicalPath "C:\web\www" -ApplicationPool "www" -HostHeader "www.ksvs.edu" -Port 443
 ```
+
+先看 `New-Website` 建了哪些繫結：
+
+```powershell
+Get-WebBinding -Name "www"
+```
+
+實測 `New-Website ... -Port 443` 已經建立 `https *:443:www.ksvs.edu`。**已經有這一列就跳過下一個指令**；沒有才執行（重複建立會報已存在的錯誤）：
 
 ```powershell
 New-WebBinding -Name "www" -Protocol https -Port 443 -HostHeader "www.ksvs.edu" -SslFlags 1
@@ -163,6 +173,10 @@ New-NetFirewallRule -DisplayName "HTTPS-In" -Direction Inbound -Protocol TCP -Lo
 不要使用「Internet Explorer 維護」（在現代 Windows 11／Edge 上不生效），改用 Edge 原則透過 GPO 派送到所有網域電腦。
 
 ### 透過 GPO 派送（主要做法）
+
+::: warning 未實測
+下面的原則名稱與數值依 Microsoft 的 Edge 原則文件設定，但本指南**沒有在實驗室建立這個 GPO**，也沒有在 WK-01 上確認首頁真的被派送下來。做完後請在用戶端開 `edge://policy` 確認 `HomepageLocation` 有出現。
+:::
 
 1. **伺服器管理員** → **工具** → **群組原則管理**。
 2. 對 `ksvs.edu` 按右鍵 → **在這個網域中建立 GPO 並連結到這裡**，命名 `KSVS-Edge-Homepage` → 右鍵 **編輯**。

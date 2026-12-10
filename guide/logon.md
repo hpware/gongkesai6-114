@@ -23,10 +23,6 @@ $path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
 ```
 
 ```powershell
-New-ItemProperty -Path $path -Name "DisableLogonBackgroundImage" -Value 1 -PropertyType DWord -Force
-```
-
-```powershell
 New-ItemProperty -Path $path -Name "EnableFirstLogonAnimation" -Value 0 -PropertyType DWord -Force
 ```
 
@@ -137,6 +133,10 @@ w32tm /query /status
 
 ### Linux-01（Fedora）：提供 NTP 服務
 
+::: tip 先決條件，以及別做兩次
+這一段要在 Linux-01 已經裝好、`/mnt/rpms` 已經掛上之後才能做（見 [Linux-01 章](/guide/linux) 與 [RPM 套件（二）離線](/guide/linux-rpm-offline)）。它跟 [Linux 章第 6 節](/guide/linux#_6-ntp-時間伺服器) 是同一件事，**兩邊只要做一邊**；兩邊都做，`/etc/chrony.conf` 會多出重複的 `allow` 與 `local stratum` 行（不影響運作，但沒有必要）。
+:::
+
 無 Internet 時改用離線套件庫（套件準備見「RPM 套件（一）線上」與「（二）離線」兩章）
 
 ```bash
@@ -149,8 +149,16 @@ sudo dnf install -y --disablerepo='*' --repofrompath=offline,/mnt/rpms --setopt=
 sudo sed -i 's/^pool /#pool /' /etc/chrony.conf
 ```
 
+先看是不是已經有 `local stratum`：
+
 ```bash
-grep -q '^local stratum' /etc/chrony.conf || echo 'local stratum 10' | sudo tee -a /etc/chrony.conf
+grep '^local stratum' /etc/chrony.conf
+```
+
+**沒有輸出**才執行下一條（已經有就跳過，避免重複）：
+
+```bash
+echo 'local stratum 10' | sudo tee -a /etc/chrony.conf
 ```
 
 允許內網用戶端校時：
@@ -189,7 +197,15 @@ sudo ss -lunp | grep 123
 
 Linux-01 本機用 `chronyc tracking` 檢查狀態；用戶端才用 `chronyc sources` 檢視是否選到 `time.ksvs.edu`。
 
-VirtualBox 預設會與宿主機同步時間，測試校時時可先關閉 Guest Additions 的時間同步，或直接確認 `w32tm /query /status` 的來源為 `time.ksvs.edu`。
+VirtualBox 預設會讓虛擬機跟宿主機（Server-01）同步時間。Linux-01 本身就是 NTP 伺服器，若評審手動改了 Server-01 的時間，Linux-01 可能被一起拉走，用戶端就會跟著錯的時間校時。要避免這種情形，可在 **Server-01** 上關掉某台虛擬機的時間同步（虛擬機要先**關機**，下面以 Linux-01 為例，WK-01 同理）：
+
+```powershell
+& "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" setextradata "Linux-01" "VBoxInternal/Devices/VMMDev/0/Config/GetHostTimeDisabled" 1
+```
+
+::: warning 未實測
+這行取自 VirtualBox 使用手冊中「關閉 Guest Additions 時間同步」的段落，本指南**沒有在實驗室跑過**，也沒有重做「改時間後再校時」的測試（實驗室裡那次手動改時間後 `w32tm /resync` 回報成功，但時間沒有變回來，原因未查明）。評分前至少確認 `w32tm /query /status` 的來源是 `time.ksvs.edu`。
+:::
 
 ## 4. 驗證清單
 
@@ -211,7 +227,7 @@ VirtualBox 預設會與宿主機同步時間，測試校時時可先關閉 Guest
   Set-GPRegistryValue -Name "Default Domain Policy" -Key "HKLM\Software\Microsoft\Windows\CurrentVersion\Policies\System" -ValueName EnableFirstLogonAnimation -Type DWord -Value 0
   ```
 
-  這寫入的是上面「GPO 路徑」那條原則對應的同一個登錄值；**GPO 主控台的圖形介面路徑（系統管理範本 → 系統 → 登入）本輪沒有點過**。`DisableLogonBackgroundImage` 也沒有測。
+  這寫入的是上面「GPO 路徑」那條原則對應的同一個登錄值；**GPO 主控台的圖形介面路徑（系統管理範本 → 系統 → 登入）本輪沒有點過**。（舊版本章另外寫了 `DisableLogonBackgroundImage`，它控制的是登入畫面背景圖，不是這個動畫，已經移除。）
 - WK-01 執行 `gpupdate /force` 後，`Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"` 顯示 `EnableFirstLogonAnimation : 0`。
 - 套用後：`KSVS\Student02` 第一次登入只出現「Preparing Windows」轉圈，沒有全螢幕的「This might take a few minutes」，約 40 秒內進到桌面。
 

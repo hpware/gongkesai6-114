@@ -133,20 +133,30 @@ Status Up）。這種情況**不要再跑 `hostonlyif create`**，直接改名�
 $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 ```
 
-先看有沒有；沒有才建立：
+先看有沒有：
 
 ```powershell
 & $vbm list hostonlyifs
 ```
 
+只有在上面完全沒有輸出時才會建立（已經有一張就什麼都不做）：
+
 ```powershell
-& $vbm hostonlyif create
+if (-not (& $vbm list hostonlyifs | Select-String '^Name:')) {
+    & $vbm hostonlyif create
+}
 ```
 
-用「實際」名稱（可能是 ...Adapter #2）
+取「第一張」的實際名稱（可能是 `...Adapter #2`）。用 `@()` 包起來，一張或多張都能正確取到（原因見 [VirtualBox 章](/guide/virtualbox) 同一段的說明）：
 
 ```powershell
-$lan = (& $vbm list hostonlyifs | Select-String '^Name:').ToString().Split(':')[1].Trim()
+$lan = @(& $vbm list hostonlyifs | Select-String '^Name:')[0].Line.Trim().Substring(5).Trim()
+```
+
+確認有取到名稱（印出空白就不要往下做）：
+
+```powershell
+Write-Host "使用中的 Host-Only 介面：$lan"
 ```
 
 ```powershell
@@ -193,9 +203,19 @@ Get-NetAdapter | Format-Table ifIndex, Name, InterfaceDescription, Status
 Get-NetAdapter | Where-Object InterfaceDescription -like '*Host-Only*' | Rename-NetAdapter -NewName "LAN"
 ```
 
+WAN 是實體網卡，描述**每台機器都不一樣**。本指南實驗機的是 `Intel(R) 82574L`，所以下面寫 `*82574L*`；請換成你在第一個表格看到的實體網卡描述關鍵字（例如 `*I219*`、`*Realtek*`）。關鍵字對不到時這一行**不會報錯，也不會改名**，所以一定要做下一步確認：
+
 ```powershell
 Get-NetAdapter | Where-Object InterfaceDescription -like '*82574L*' | Rename-NetAdapter -NewName "WAN"
 ```
+
+確認兩張都改好了：
+
+```powershell
+Get-NetAdapter | Format-Table Name, InterfaceDescription, Status
+```
+
+預期：`Name` 欄有 `LAN` 與 `WAN` 兩列。沒有 `WAN` 就是上一行的關鍵字沒對到，換成正確的描述再執行一次。
 
 ![hostonlyifs、Get-NetAdapter ifIndex 與 LAN 位址對照](/img/system-basics-14-ifindex.png)
 
@@ -288,6 +308,10 @@ Get-NetIPInterface -AddressFamily IPv4 | Format-Table InterfaceAlias, Forwarding
 
 ### 做法二：用 RRAS 設定 LAN 路由
 
+::: warning 與做法一二選一，且未實測
+做法一已經足夠，本指南的截圖與測試都是做法一。做法二是替代方案，**本指南沒有實測**；不要兩種都做（RRAS 啟動後會自己管理轉送設定）。
+:::
+
 ```powershell
 Install-WindowsFeature -Name RemoteAccess,Routing -IncludeManagementTools
 ```
@@ -299,6 +323,8 @@ Install-WindowsFeature -Name RemoteAccess,Routing -IncludeManagementTools
 :::
 
 ### 驗證（在 WK-01 上）
+
+這一段要等 WK-01 與 Linux-01 都建好之後才能做（見 [VirtualBox 章](/guide/virtualbox)、[Linux-01 章](/guide/linux) 與 [WK-01 章](/guide/wk)）。第一次照順序讀到這裡時先跳過，最後再回來驗證。
 
 ```powershell
 ping 120.118.1.100

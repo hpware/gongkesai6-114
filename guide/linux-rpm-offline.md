@@ -29,6 +29,10 @@
 共用資料夾的圖形介面操作本章未實機驗證。
 :::
 
+::: tip 共用資料夾需要 Guest Additions
+`vboxsf` 共用資料夾靠的是 Linux-01 裡的 VirtualBox Guest Additions。本指南用的 Fedora 43 Workstation Live ISO 已經內建（`virtualbox-guest-additions`），掛載可以直接用。若你的 Fedora 版本沒有內建，共用資料夾會掛不上，而離線套件庫又要靠它才進得來；這時改用 VirtualBox **裝置 → 插入 Guest Additions CD 映像**，或把套件庫做成 ISO 掛成虛擬光碟。這兩種替代做法本指南**都沒有實測**。
+:::
+
 1. 先在 Server-01 將 Linux-01 **關機**。
 2. **VirtualBox 管理員 → Linux-01 → 設定 → 共用資料夾 → 新增**：
 
