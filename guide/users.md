@@ -55,6 +55,8 @@ New-ADGroup -Name "TeacherGroup" -GroupScope Global -GroupCategory Security -Pat
 New-ADGroup -Name "StudentGroup" -GroupScope Global -GroupCategory Security -Path "OU=KSVS,DC=ksvs,DC=edu"
 ```
 
+若已照 [AD DS 章](/guide/ad-ds) 建立過 OU，上面的 OU 三行會顯示紅字的「已存在」錯誤（`-ErrorAction SilentlyContinue` 也擋不掉 AD 指令的錯誤顯示），直接往下做群組即可。
+
 也可以不建立 OU：移除上下指令中的 `-Path`，帳號會建在預設的 `CN=Users` 容器。前後做法保持一致即可；本指南截圖採用 `OU=KSVS`。
 
 ## 2. 批次建立教師帳號
@@ -228,7 +230,11 @@ Get-ADUser -Filter "SamAccountName -like 'Student0*'" | Select-Object -First 5 N
 
 ## 5. 撰寫 RemoveID.ps1
 
-固定檔名為 `RemoveID.ps1`（建議放在 `C:\Scripts\RemoveID.ps1`），刪除 `Student01`–`Student100` 中的單數號（01、03、05…99，共 50 個帳號）。
+固定檔名為 `RemoveID.ps1`（建議放在 `C:\Scripts\RemoveID.ps1`），刪除 `Student01`–`Student100` 中的單數號（01、03、05…99，共 50 個帳號）。先建立資料夾（全新安裝的 Server-01 沒有 `C:\Scripts`，直接存檔會失敗）：
+
+```powershell
+New-Item -ItemType Directory -Path C:\Scripts -Force
+```
 
 ```powershell
 # C:\Scripts\RemoveID.ps1

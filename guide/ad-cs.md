@@ -120,7 +120,7 @@ Install-AdcsWebEnrollment -Force
 
 兩個指令都回傳 `ErrorId 0` 後，`/certsrv` 由 404 變成 401。
 
-這個補救在 Server-01 上實測成功；「CA 設定完成後第一次就執行」的順序沒有另外從頭實測。
+這個補救在 Server-01 上實測成功；「CA 設定完成後第一次就執行」的順序也已於 2026-12-12 從頭實測：`Install-AdcsWebEnrollment -Force` 回傳 `ErrorId 0`，`/certsrv` 直接回應 401，與補救兩條路都能用，照本章順序（先 CA 後網頁註冊）執行即可。
 :::
 
 ## 3. 讓網域電腦自動信任根憑證
@@ -135,8 +135,12 @@ Install-AdcsWebEnrollment -Force
 匯出根憑證：
 
 ```powershell
-$ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*KSVS-Root-CA*" }
+$ca = Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like "*KSVS-Root-CA*" } | Select-Object -First 1
 ```
+
+::: warning 根憑證存放區可能有兩張相同憑證，務必取第一張
+實測（2026-12-12）`LocalMachine\Root` 裡同一張根 CA 憑證出現兩筆（thumbprint 相同），不加 `Select-Object -First 1` 時 `$ca` 是陣列，`Export-Certificate` 會報「無法將 'System.Object[]' 轉換為 'Cert'」。
+:::
 
 ```powershell
 Export-Certificate -Cert $ca -FilePath C:\KSVS-Root-CA.cer

@@ -103,6 +103,10 @@ Set-ItemProperty -Path $run -Name "CALC"  -Value "C:\Windows\System32\calc.exe"
 Get-ChildItem "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "C:\Program Files\Microsoft\Edge\Application\msedge.exe" -ErrorAction SilentlyContinue
 ```
 
+::: warning Edge 第一次在本機啟動時，自動啟動只會開歡迎精靈（2026-12-12 實測）
+若這台的 Edge 從未執行過，登入自動啟動（方法 A 或 B 都一樣）第一次只會打開「歡迎使用 Microsoft Edge」精靈（登入同步資料、Google 資料、隱私聲明等數頁），不會直接顯示首頁；完成精靈後，下一次登入才會直接開啟 `https://www.ksvs.edu`。另外方法 A 與方法 B 是二選一，同時套用會開出兩份 Edge 分頁與兩個小算盤視窗（2026-12-12 在 Server-01 實測）。
+:::
+
 ## 3. NTP 校時（第 8 項）
 
 NTP 服務由 **Linux-01** 提供，DNS 將 `time.ksvs.edu` 指向 `120.118.1.100`（見 [DNS 伺服器](/guide/dns)）。Server-01、WK-01、Notebook-01 皆為用戶端，不要在 Windows Server 開啟 W32Time NtpServer。

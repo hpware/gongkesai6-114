@@ -55,14 +55,13 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64" -E
 ```
 :::
 
-1. 執行 `VirtualBox-7.x.x-Win.exe`，元件維持預設按 **Next**。
+1. 執行 `VirtualBox-7.x.x-Win.exe`，元件維持預設按 **Next**。歡迎頁之後有一頁授權條款，要選「我接受」才能按下一步；繁體中文介面按鈕文字為「下一步(N)」「安裝(I)」等，與英文截圖位置相同。
 2. 出現「Warning: Network Interfaces」提示時按 **Yes**（安裝期間網路會短暫中斷）。
 3. 完成後按 **完成**，不需重新開機。
 
 ::: tip 安裝過程會多出兩個精靈沒提到的視窗（7.2.22 實測）
 - **「缺少相依項」**：預設元件含 `VirtualBox Python Support`，未安裝 Python 核心包與
-  `win32api` 時會跳出這個視窗。按 **是** 讓安裝程式一併安裝，或按 **否** 略過
-  Python 綁定（本指南的步驟都用不到，略過不影響）。這個視窗出現在自訂安裝頁之後。
+  `win32api` 時會跳出這個視窗。按 **是** 繼續安裝 VirtualBox；安裝程式不會替你裝 Python，只是 Python 綁定無法使用（本指南的步驟都用不到）。按 **否** 不會略過，只會跳出「確定要取消安裝嗎？」（2026-12-12 實測：在確認框選否會回到本頁，再按否又回到確認框）。這個視窗出現在網路中斷警告之後。
 - **「自訂安裝 → 您要安裝的功能／捷徑」**：可勾選加入功能表、建立捷徑、註冊 `.ova`。
 
 安裝程式介面在繁體中文版 Windows 上會是**中文**（標題「Oracle VirtualBox 7.2.22
@@ -153,11 +152,11 @@ $vbm = "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe"
 & $vbm storageattach "Linux-01" --storagectl "SATA" --port 0 --device 0 --type hdd --medium "D:\VMachine\Linux-01\Linux-01.vdi"
 ```
 
-`--size` 單位為 MB（50 GB = `51200`）；`--bridgeadapter1` 須指定接 WAN 的網卡名稱（可用 `VBoxManage list bridgedifs` 查詢）。
+`--size` 單位為 MB（50 GB = `51200`）；`--bridgeadapter1` 須指定接 WAN 的網卡名稱（可用 `VBoxManage list bridgedifs` 查詢）。在巢狀虛擬化（例如 Proxmox 虛擬機內）且磁碟很慢時，Fedora 安裝可能長時間停在「Installing software」不動：2026-12-12 實測宿主寫入只有約 0.2 MB/s，用 `vmsvga` 停在 2% 約 50 分鐘，改 `vboxvga` 重裝也停在 12% 超過一小時，兩次都沒裝完。先前在同一台、磁碟正常時用 `vmsvga` 約 15 分鐘就裝好，所以主因應是磁碟太慢，不是顯示控制器；`--graphicscontroller vboxvga` 可以試，但沒有證實能解決。
 
 ::: tip 紅字 `NativeCommandError` 是正常的
-`VBoxManage` 會把進度 `0%...10%...90%...100%` 寫到 stderr，PowerShell 5.1 因此印出一段
-紅字 `NativeCommandError`（`createmedium` 時一定會看到）。最後的 `$LASTEXITCODE` 是 0，
+`VBoxManage` 會把進度 `0%...10%...90%...100%` 寫到 stderr，PowerShell 5.1 可能因此印出一段
+紅字 `NativeCommandError`（2026-12-12 實測 `createmedium` 只印出進度與 `Medium created`、沒有紅字，兩種輸出都算成功）。最後的 `$LASTEXITCODE` 是 0，
 `Medium created` 也會正常出現，代表成功，不必重跑。若出現的是 `Invalid command` 之類的指令錯誤，那才是真的失敗，請先檢查有沒有打錯。
 :::
 

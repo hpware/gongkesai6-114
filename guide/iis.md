@@ -95,7 +95,7 @@ New-Website -Name "www" -PhysicalPath "C:\web\www" -ApplicationPool "www" -HostH
 Get-WebBinding -Name "www"
 ```
 
-實測 `New-Website ... -Port 443` 已經建立 `https *:443:www.ksvs.edu`。**已經有這一列就跳過下一個指令**；沒有才執行（重複建立會報已存在的錯誤）：
+依版本而異：2026-12-12 實測（Server 2022 build 20348.5873）`New-Website ... -Port 443` 建立的是 `http *:443:www.ksvs.edu`；另一版本實測則直接建立 `https *:443:www.ksvs.edu`。先看上面的 `Get-WebBinding` 結果，**已有一列 `https`＋443 就跳過下一個指令**；沒有才執行（`https` 與 `http` 同埠、同主機名可以並存建立，重複建立同一條才會報已存在的錯誤）：
 
 ```powershell
 New-WebBinding -Name "www" -Protocol https -Port 443 -HostHeader "www.ksvs.edu" -SslFlags 1
@@ -116,8 +116,7 @@ $b = Get-WebBinding -Name "www" -Protocol https
 $b.AddSslCertificate($c.Thumbprint, "my")
 ```
 
-實測 -Port 443 不會產生 http 繫結，這行通常沒東西可刪；
-若你的版本真的產生了 http:443 繫結（0x800700B7 衝突），才需要執行：
+若 `Get-WebBinding` 顯示有 `http *:443` 這一列（上述實測版本就是如此），綁好憑證後執行下面這行刪掉它；沒有這一列時這行也沒東西可刪（`-ErrorAction SilentlyContinue`，不會中斷流程）：
 
 ```powershell
 Remove-WebBinding -Name "www" -Protocol http -Port 443 -HostHeader "www.ksvs.edu" -ErrorAction SilentlyContinue
@@ -128,9 +127,9 @@ Start-Website -Name "www"
 ```
 
 ::: danger 站台停在 Stopped 的真正原因通常是「還沒綁 SSL 憑證」
-實測 `New-Website ... -Port 443` 只會建立 **https** 繫結，並**不會**產生
-http:443 的繫結，所以上面那行 `Remove-WebBinding` 沒有東西可刪。站台起不來、
-`Start-Website` 回報 `0x800700B7` 時，請先確認憑證真的綁上了：
+`New-Website ... -Port 443` 在不同版本分別建立 `http` 或 `https` 繫結（見上），
+兩種情況都要確認 **https 繫結有綁憑證**、且不要讓不需要的 `http *:443` 留著。
+站台起不來、`Start-Website` 回報 `0x800700B7` 時，請先確認憑證真的綁上了：
 
 ```powershell
 netsh http show sslcert hostnameport=www.ksvs.edu:443
@@ -156,7 +155,7 @@ Get-WebSite | Format-Table Name, State, PhysicalPath
 
 ## 5. 防火牆
 
-安裝 IIS 時通常已自動開通 80／443，確認規則是否啟用：
+安裝 IIS 時通常已自動開通 80／443，確認規則是否啟用（2026-12-12 實測此查詢沒有任何輸出、沒有 World Wide Web Services 規則，這時直接執行下面的補開指令即可）：
 
 ```powershell
 Get-NetFirewallRule -DisplayName "World Wide Web Services*" | Format-Table DisplayName, Enabled, Direction

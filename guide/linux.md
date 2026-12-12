@@ -109,6 +109,8 @@ dracut-initqueue: Warning: Media check failed! ... System will halt in ...
 **不按任何鍵也一樣：** 選單倒數結束後會自動開機進入預設的第二項，同樣跑媒體檢查（實測：啟動虛擬機後約 1 分鐘內畫面已在跑媒體檢查，未精確計時；檢查跑到 100% 後顯示 `FAIL` 並停止）。所以**必須在倒數結束前**按鍵。
 
 **避開的做法（已實測）：** 在選單上按 `↑` 選第一項 `Start Fedora-Workstation-Live`（開頭出現 `*`）再按 Enter，就不會執行媒體檢查。實測依序出現 Fedora 標誌畫面、GNOME Live 桌面（約 100 秒），再從「Welcome to Fedora Linux」視窗點 `Install Fedora Linux…` 進入安裝程式，安裝程式初始化約 2 分鐘，整個安裝約 15 分鐘（2048 MB 記憶體、vmsvga）。另一個做法是在選單上按 `e`，把 `rd.live.check` 刪掉後按 `Ctrl+X`，沒有測試。
+
+兩個重裝／巢狀實測補充（2026-12-12）：安裝中途中止後重裝同一台虛擬機時，第二步「Installation method」會改預選「Share disk with other operating systems」並警告可用空間不足，務必改選 **Use entire disk** 再往下（與上方步驟 2 的確認相同）。另外在巢狀環境且磁碟很慢時，Anaconda 可能長時間停在「Installing software」，甚至顯示「Install to Hard Drive Is Not Responding」：2026-12-12 實測宿主寫入約 0.2 MB/s，`VMSVGA` 停在 2%、改 `VBoxVGA` 停在 12%，各等 50 分鐘以上都沒裝完（磁碟正常時同樣設定約 15 分鐘裝好，見 [VirtualBox 章](/guide/virtualbox)）。遇到時先看宿主磁碟有沒有在寫入，再判斷是卡死還是單純慢。
 :::
 
 ::: tip 安裝畫面的實測補充
